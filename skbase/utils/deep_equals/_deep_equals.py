@@ -267,8 +267,8 @@ def _pandas_equals(x, y, return_msg=False, deep_equals=None):
             return ret(elts_eq, ".index.equals, x = {} != y = {}", [xix, yix])
         # if columns, dtypes are equal and at least one is object, recurse over Series
         if sum(x.dtypes == "object") > 0:
-            for c in x.columns:
-                is_equal, msg = deep_equals(x[c], y[c], return_msg=True)
+            for i, c in enumerate(x.columns):
+                is_equal, msg = deep_equals(x.iloc[:, i], y.iloc[:, i], return_msg=True)
                 if not is_equal:
                     return ret(False, f"[{c!r}]" + msg)
             return ret(True, "")
