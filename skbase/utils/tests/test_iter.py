@@ -108,6 +108,13 @@ def test_scalar_to_seq_raises():
         _scalar_to_seq(7, sequence_type=dict)
 
 
+@pytest.mark.parametrize("seq", [[], ()])
+@pytest.mark.parametrize("last_sep", [None, "and", "or", ""])
+def test_format_seq_to_str_empty(seq, last_sep):
+    """An empty sequence formats as an empty string for every final separator."""
+    assert _format_seq_to_str(seq, last_sep=last_sep) == ""
+
+
 def test_make_strings_unique_output():
     """Test make_strings_unique outputs expected unique strings."""
     # case with already unique string list
