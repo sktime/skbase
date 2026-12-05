@@ -153,7 +153,13 @@ def _numpy_equals_plugin(x, y, return_msg=False, deep_equals=None):
         return ret(False, f".shape, x.shape = {x.shape} != y.shape = {y.shape}")
     if x.dtype != y.dtype:
         return ret(False, f".dtype, x.dtype = {x.dtype} != y.dtype = {y.dtype}")
-    if x.dtype == "str" or np.issubdtype(x.dtype, np.character):
+    if x.dtype.names is not None:
+        for name in x.dtype.names:
+            is_equal, msg = deep_equals(x[name], y[name], return_msg=True)
+            if not is_equal:
+                return ret(False, f"[{name!r}]" + msg)
+        return ret(True, "")
+    elif x.dtype == "str" or np.issubdtype(x.dtype, np.character):
         return ret(np.array_equal(x, y), ".values")
     elif x.dtype == "object":
         x_flat = x.flatten()
