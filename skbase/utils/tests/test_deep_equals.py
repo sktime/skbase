@@ -99,6 +99,38 @@ DIFFERENT_PAIRS = [
 ]
 
 
+@pytest.mark.skipif(
+    not _check_soft_dependencies("pandas", severity="none"),
+    reason="pandas not available",
+)
+@pytest.mark.parametrize("multiindex", [False, True])
+@pytest.mark.parametrize("values", [["a", "b"], ["a", 1]])
+@pytest.mark.parametrize("difference_index", [None, 0, 1])
+def test_deep_equals_dataframe_duplicate_columns(multiindex, values, difference_index):
+    """Compare duplicate object columns by position without recursive DataFrames."""
+    import pandas as pd
+
+    columns = (
+        pd.MultiIndex.from_tuples([("value", "x"), ("value", "x")])
+        if multiindex
+        else ["value", "value"]
+    )
+    x = pd.DataFrame([values], columns=columns)
+    y = x.copy(deep=True)
+    if difference_index is not None:
+        value = y.iloc[0, difference_index]
+        y.iloc[0, difference_index] = "changed" if isinstance(value, str) else value + 1
+
+    expected = difference_index is None
+    assert deep_equals(x, y) is expected
+    is_equal, msg = deep_equals(x, y, return_msg=True)
+    assert is_equal is expected
+    if expected:
+        assert msg == ""
+    else:
+        assert msg.startswith("[")
+
+
 @pytest.mark.parametrize("fixture1,fixture2", DIFFERENT_PAIRS)
 def test_deep_equals_negative(fixture1, fixture2):
     """Tests that deep_equals correctly identifies unequal objects as unequal."""
