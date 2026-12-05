@@ -145,7 +145,7 @@ def _format_seq_to_str(seq, sep=", ", last_sep=None, remove_type_text=True):
     if remove_type_text:
         seq_str = [_remove_type_text(s) for s in seq_str]
 
-    if last_sep is None:
+    if last_sep is None or not seq_str:
         output_str = sep.join(seq_str)
     else:
         if len(seq_str) == 1:
