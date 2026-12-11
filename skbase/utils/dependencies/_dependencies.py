@@ -303,8 +303,12 @@ def _check_soft_dependencies(
             if obj is not None:
                 msg = msg + (
                     f"This version requirement is not one by sktime, but specific "
-                    f"to the module, class or object with name {obj}."
+                    f"to the module, class or object with name {obj}. "
                 )
+            msg = msg + (
+                f"To install a compatible version of {package_str_q}, "
+                f"please run: {package_str} "
+            )
 
             # raise error/warning or return False if version is incompatible
 
