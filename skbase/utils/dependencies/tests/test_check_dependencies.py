@@ -190,3 +190,28 @@ def test_check_python_version(
                 f"\n\t - prereleases: {prereleases},",
                 f"\nERROR MESSAGE: {exception.msg}",
             ) from exception
+
+
+def test_check_soft_deps_incompatible_version_has_install_hint():
+    """Incompatible-version errors should tell the user how to fix the version.
+
+    Failure case: package present, but at a version outside the specifier.
+    The message should contain a ``pip install`` command, as in the
+    package-missing case.
+    """
+    # pytest is installed whenever this test runs, so "pytest<0.0.1" is unsatisfied
+    with pytest.raises(ModuleNotFoundError) as excinfo:
+        _check_soft_dependencies("pytest<0.0.1", obj="Foo")
+
+    msg = str(excinfo.value)
+    assert "incompatible version" in msg
+    assert "`pip install pytest<0.0.1`" in msg
+    # obj-specific sentence is still present and correctly separated
+    assert "with name Foo. To install a compatible version" in msg
+
+    # same hint is present for "one of" alternatives, without obj
+    with pytest.raises(ModuleNotFoundError) as excinfo:
+        _check_soft_dependencies([("pytest<0.0.1", "pytest>9999")])
+
+    msg = str(excinfo.value)
+    assert "`pip install pytest<0.0.1` or `pip install pytest>9999`" in msg
