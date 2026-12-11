@@ -7,14 +7,17 @@ tests in this module include:
 - test_check_type_output
 - test_check_type_raises_error_if_expected_type_is_wrong_format
 - test_is_sequence_output
+- test_is_sequence_non_sequence_with_element_type
 - test_is_sequence_with_seq_of_class_and_instance_input
 - test_check_sequence_output
+- test_check_sequence_non_sequence_with_element_type
 - test_check_sequence_scalar_input_coercion
 - test_check_sequence_with_seq_of_class_and_instance_input
 - test_convert_scalar_seq_type_input_to_tuple_raises_error
 """
 
 import collections
+import itertools
 
 import numpy as np
 import pytest
@@ -134,6 +137,37 @@ def test_is_sequence_output():
     # np.nan is float, not int or np.float64
     assert is_sequence([np.nan, 4.8], element_type=float) is True
     assert is_sequence([np.nan, 4], element_type=int) is False
+
+
+def test_is_sequence_non_sequence_with_element_type():
+    """Test is_sequence returns False for non-sequences when element_type is given."""
+    # Non-iterable inputs return False instead of raising TypeError
+    for non_seq in (7, None, 3.14, object()):
+        assert is_sequence(non_seq, element_type=int) is False
+        assert is_sequence(non_seq, sequence_type=list, element_type=int) is False
+
+    # Non-sequence iterables return False and are not iterated
+    assert is_sequence({1, 2, 3}, element_type=int) is False
+    assert is_sequence({"a": 1}, element_type=str) is False
+
+    gen = (c for c in [1, 2, 3])
+    assert is_sequence(gen, element_type=int) is False
+    assert list(gen) == [1, 2, 3]
+
+    assert is_sequence(itertools.count(), element_type=int) is False
+
+    # Invalid element_type still raises TypeError even for non-sequence inputs
+    with pytest.raises(
+        TypeError, match=r"`element_type` should be a type or tuple of types."
+    ):
+        is_sequence(7, element_type="int")
+
+    gen_invalid = (c for c in [1, 2, 3])
+    with pytest.raises(
+        TypeError, match=r"`element_type` should be a type or tuple of types."
+    ):
+        is_sequence(gen_invalid, element_type=7)
+    assert list(gen_invalid) == [1, 2, 3]
 
 
 def test_is_sequence_with_seq_of_class_and_instance_input(
@@ -266,6 +300,51 @@ def test_check_sequence_output():
     assert check_sequence(
         input_seq, sequence_type=list, element_type=int, coerce_output_type_to=tuple
     ) == tuple(input_seq)
+
+
+def test_check_sequence_non_sequence_with_element_type():
+    """Test check_sequence raises formatted TypeError for non-sequences."""
+    with pytest.raises(
+        TypeError,
+        match=(
+            r"Invalid sequence: `steps` expected to be a a sequence "
+            r"with elements of type int\."
+        ),
+    ):
+        check_sequence(7, element_type=int, sequence_name="steps")
+
+    with pytest.raises(
+        TypeError,
+        match=(
+            r"Invalid sequence: `fixture_vars` expected to be a list "
+            r"with elements of type str\."
+        ),
+    ):
+        check_sequence(
+            None,
+            sequence_type=list,
+            element_type=str,
+            sequence_name="fixture_vars",
+        )
+
+    gen = (c for c in [1, 2, 3])
+    with pytest.raises(
+        TypeError,
+        match=r"Invalid sequence: .*with elements of type int\.",
+    ):
+        check_sequence(gen, element_type=int)
+    assert list(gen) == [1, 2, 3]
+
+    with pytest.raises(
+        TypeError,
+        match=r"Invalid sequence: .*with elements of type int\.",
+    ):
+        check_sequence(itertools.count(), element_type=int)
+
+    with pytest.raises(
+        TypeError, match=r"`element_type` should be a type or tuple of types."
+    ):
+        check_sequence(7, element_type="int")
 
 
 def test_check_sequence_scalar_input_coercion():
