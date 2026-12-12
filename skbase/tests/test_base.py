@@ -34,6 +34,7 @@ __all__ = [
     "test_components_raises_error_base_class_is_not_class",
     "test_components_raises_error_base_class_is_not_baseobject_subclass",
     "test_param_alias",
+    "test_multi_part_param_alias",
     "test_nested_set_params_and_alias",
     "test_reset",
     "test_reset_composite",
@@ -591,6 +592,19 @@ def test_param_alias():
     # same as above, should overwrite "bar" of uber_composite
     uber_composite.set_params(**{"bar": 424243})
     assert uber_composite.get_params()["bar"] == 424243
+
+
+def test_multi_part_param_alias():
+    """Resolve an alias that identifies one of two leaves with the same name."""
+    composite = CompositionDummy(
+        foo=AliasTester(a=AliasTester(a=1)),
+        bar=AliasTester(a=2),
+    )
+
+    composite.set_params(a__a=3)
+
+    assert composite.get_params()["foo__a__a"] == 3
+    assert composite.get_params()["bar__a"] == 2
 
 
 def test_nested_set_params_and_alias():
