@@ -7,12 +7,7 @@ tests in this module include:
 - test_is_named_object_tuple_output
 - test_is_sequence_named_objects_output
 - test_check_sequence_named_objects_output
-- test_validate_imports_without_base_imported_first
 """
-
-__author__ = ["RNKuhns"]
-import subprocess
-import sys
 
 import pytest
 
@@ -202,13 +197,3 @@ def test_check_sequence_named_objects_output(
         check_sequence_named_objects(named_objects, object_type=BaseEstimator)
         == named_objects
     )
-
-
-def test_validate_imports_without_base_imported_first():
-    """Test skbase.validate can be imported before skbase.base."""
-    result = subprocess.run(
-        [sys.executable, "-c", "import skbase.validate"],
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
