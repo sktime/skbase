@@ -272,7 +272,7 @@ def test_get_class_flags_preserves_mixin_tags():
     dropped any flags defined on that Mixin.
 
     The fix iterates the full MRO and skips only ``object`` explicitly so that
-    every user-defined class – regardless of its MRO position – contributes its
+    every user-defined class (regardless of its MRO position) contributes its
     flags.  This test pins that behaviour to prevent regressions.
     """
 
@@ -306,7 +306,7 @@ def test_get_class_flags_preserves_mixin_tags():
     )
     assert "mixin_tag" in collected, (
         "Regression (Issue #539): 'mixin_tag' from MyMixin was dropped by "
-        "_get_class_flags.  The MRO slice [:-2] is being used again – revert "
+        "_get_class_flags. The MRO slice [:-2] is being used again, please revert "
         "to the explicit `if parent_class is object: continue` check."
     )
     assert collected["mixin_tag"] == 42
