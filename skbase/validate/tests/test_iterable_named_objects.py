@@ -9,7 +9,6 @@ tests in this module include:
 - test_check_sequence_named_objects_output
 """
 
-__author__ = ["RNKuhns"]
 import pytest
 
 from skbase.base import BaseEstimator, BaseObject
