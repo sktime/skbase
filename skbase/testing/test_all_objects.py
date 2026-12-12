@@ -620,7 +620,7 @@ class QuickTester:
         return fixture_vars_return, fixture_prod_return, fixture_names_return
 
     def _make_builtin_fixture_equivalents(self, name):
-        """Utility for QuickTester, creates equivalent fixtures for pytest runs."""
+        """Create equivalent fixtures for pytest runs. Utility for QuickTester."""
         import io
         import logging
         import tempfile
