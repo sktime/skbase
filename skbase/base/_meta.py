@@ -139,9 +139,7 @@ class _MetaObjectMixin:
         """
         fitted_params = self._get_fitted_params_default()
 
-        fitted_named_object_attr = self.get_tag(
-            "fitted_named_object_parameters"
-        )  # type: ignore
+        fitted_named_object_attr = self.get_tag("fitted_named_object_parameters")  # type: ignore
 
         named_objects_fitted_params = self._get_params(
             fitted_named_object_attr, fitted=True

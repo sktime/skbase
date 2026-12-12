@@ -12,7 +12,7 @@ from skbase.utils.dependencies import _check_soft_dependencies
 EXAMPLES = [
     42,
     [],
-    ((((())))),
+    (()),
     [[[[()]]]],
     3.5,
     4.2,

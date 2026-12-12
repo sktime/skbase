@@ -798,7 +798,7 @@ class TestAllObjects(BaseFixtureGenerator, QuickTester):
     def test_inheritance(self, object_class):
         """Check that object inherits from BaseObject."""
         assert issubclass(object_class, BaseObject), (
-            f"object: {object_class} " f"is not a sub-class of " f"BaseObject."
+            f"object: {object_class} is not a sub-class of BaseObject."
         )
         # Usually should inherit only from one BaseObject type
         if self.valid_base_types is not None:

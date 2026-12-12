@@ -693,9 +693,9 @@ def test_get_init_signature(fixture_class_parent: Type[Parent]):
     init_sig_elements_are_params = all(
         isinstance(p, inspect.Parameter) for p in init_sig
     )
-    assert (
-        init_sig_is_list and init_sig_elements_are_params
-    ), "`_get_init_signature` is not returning expected result."
+    assert init_sig_is_list and init_sig_elements_are_params, (
+        "`_get_init_signature` is not returning expected result."
+    )
 
 
 def test_get_init_signature_raises_error_for_invalid_signature(
@@ -1170,16 +1170,16 @@ def test_baseobject_repr(
     long_base_obj_repr = fixture_class_parent(a=["long_params"] * 1000)
     assert len(repr(long_base_obj_repr)) == 535
 
-    named_objs = [(f"Step {i+1}", Child()) for i in range(25)]
+    named_objs = [(f"Step {i + 1}", Child()) for i in range(25)]
     base_comp = CompositionDummy(foo=Parent(c=Child(c=named_objs)))
     assert len(repr(base_comp)) == 1362
 
 
 def test_baseobject_str(fixture_class_parent_instance: Parent):
     """Test BaseObject string representation works."""
-    assert (
-        str(fixture_class_parent_instance) == "Parent()"
-    ), "String representation of instance not working."
+    assert str(fixture_class_parent_instance) == "Parent()", (
+        "String representation of instance not working."
+    )
 
     # Check that local config works as expected
     fixture_class_parent_instance.set_config(print_changed_only=False)
@@ -1510,9 +1510,9 @@ def test_get_class_tags_diamond_inheritance():
 
     tags = Diamond.get_class_tags()
 
-    assert (
-        tags["A"] == 42
-    ), "Mixin tag override was lost due to incorrect MRO tag resolution"
+    assert tags["A"] == 42, (
+        "Mixin tag override was lost due to incorrect MRO tag resolution"
+    )
     assert tags["B"] == 2
 
     obj = Diamond()
@@ -1521,7 +1521,6 @@ def test_get_class_tags_diamond_inheritance():
 
 
 class BadGetParamsClass:
-
     get_params = "This is not a method in order to test get_params nesting handling."
 
 

@@ -140,6 +140,6 @@ def test_make_strings_unique_immutable_input():
     nested_list = [["abc", "abc"], "bcd"]
     nested_copy = [["abc", "abc"], "bcd"]
     make_strings_unique(nested_list)
-    assert (
-        nested_list == nested_copy
-    ), "make_strings_unique mutated its input nested list!"
+    assert nested_list == nested_copy, (
+        "make_strings_unique mutated its input nested list!"
+    )
