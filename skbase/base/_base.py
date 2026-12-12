@@ -392,9 +392,9 @@ class BaseObject(_FlagManager):
             # "key_without_dblunderscore" -> "key_without_dbl_underscore", None, None
             # "key__with__dblunderscore" -> "key", "__", "with__dblunderscore"
             key, delim, sub_key = full_key.partition("__")
-            # if key not recognized, remember for suffix matching
+            # if the prefix is not recognized, match on the full suffix
             if key not in valid_params:
-                unmatched_keys += [key]
+                unmatched_keys.append(full_key)
             # if full_key contained __, collect suffix for component set_params
             elif delim:
                 nested_params[key][sub_key] = value

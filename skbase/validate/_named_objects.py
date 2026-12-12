@@ -4,8 +4,6 @@
 
 import collections.abc
 
-from skbase.base import BaseObject
-
 __all__ = [
     "check_sequence_named_objects",
     "is_named_object_tuple",
@@ -81,6 +79,8 @@ def is_named_object_tuple(obj, object_type=None):
     False
     """
     if object_type is None:
+        from skbase.base import BaseObject
+
         object_type = BaseObject
     if not isinstance(obj, tuple) or len(obj) != 2:
         return False
@@ -194,6 +194,8 @@ def is_sequence_named_objects(
     # Want to end quickly if the input isn't sequence or is a dict and we
     # aren't allowing dicts
     if object_type is None:
+        from skbase.base import BaseObject
+
         object_type = BaseObject
 
     is_dict = isinstance(seq_to_check, dict)
