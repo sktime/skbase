@@ -1798,7 +1798,7 @@ class BaseEstimator(BaseObject):
         fitted_params : dict with str keys
             fitted parameters, keyed by names of fitted parameter
         """
-        obj = obj if obj else self
+        obj = self if obj is None else obj
 
         # default retrieves all self attributes ending in "_"
         # and returns them with keys that have the "_" removed
