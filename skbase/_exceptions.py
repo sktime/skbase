@@ -4,7 +4,6 @@
 # conditions see https://github.com/scikit-learn/scikit-learn/blob/main/COPYING
 """Custom exceptions used in ``skbase``."""
 
-
 __author__: list[str] = ["fkiraly", "mloning", "rnkuhns"]
 __all__: list[str] = ["FixtureGenerationError", "NotFittedError"]
 
