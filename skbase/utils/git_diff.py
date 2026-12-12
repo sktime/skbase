@@ -6,7 +6,6 @@ __all__ = ["git_diff"]
 import importlib.util
 import inspect
 from functools import lru_cache
-from typing import List
 
 
 @lru_cache
@@ -53,7 +52,7 @@ def _get_path_from_module(module_str):
         raise ImportError(f"Error finding module {module_str!r}") from e
 
 
-def _run_git_diff(cmd: List[str]) -> str:
+def _run_git_diff(cmd: list[str]) -> str:
     # Safety note: cmd is always a hard-coded list constructed in this module only.
     # No user input is ever injected → safe from shell injection.
     result = __import__("subprocess").run(  # nosec B404, B603

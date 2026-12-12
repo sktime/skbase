@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 """Suite of tests for all objects.
 
@@ -9,7 +8,6 @@ import numbers
 import types
 from copy import deepcopy
 from inspect import getfullargspec, isclass, signature
-from typing import List
 
 import numpy as np
 import pytest
@@ -23,7 +21,7 @@ from skbase.testing.utils.inspect import _get_args
 from skbase.utils.deep_equals import deep_equals
 from skbase.utils.dependencies import _check_soft_dependencies
 
-__author__: List[str] = ["fkiraly"]
+__author__: list[str] = ["fkiraly"]
 
 
 class BaseFixtureGenerator:
@@ -622,7 +620,7 @@ class QuickTester:
         return fixture_vars_return, fixture_prod_return, fixture_names_return
 
     def _make_builtin_fixture_equivalents(self, name):
-        """Utility for QuickTester, creates equivalent fixtures for pytest runs."""
+        """Create equivalent fixtures for pytest runs. Utility for QuickTester."""
         import io
         import logging
         import tempfile
@@ -798,7 +796,7 @@ class TestAllObjects(BaseFixtureGenerator, QuickTester):
     def test_inheritance(self, object_class):
         """Check that object inherits from BaseObject."""
         assert issubclass(object_class, BaseObject), (
-            f"object: {object_class} " f"is not a sub-class of " f"BaseObject."
+            f"object: {object_class} is not a sub-class of BaseObject."
         )
         # Usually should inherit only from one BaseObject type
         if self.valid_base_types is not None:
