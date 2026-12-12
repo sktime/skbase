@@ -142,7 +142,7 @@ def test_basemetaestimator_check_is_fitted_raises_error_when_unfitted(
     assert fixture_metaestimator_instance.check_is_fitted() is None
 
 
-@pytest.mark.parametrize("long_steps", (True, False))
+@pytest.mark.parametrize("long_steps", [True, False])
 def test_metaestimator_composite(long_steps):
     """Test composite meta-estimator functionality."""
     if long_steps:
