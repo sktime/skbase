@@ -1,6 +1,5 @@
 """Common functionality for skbase unit tests."""
 
-
 from skbase.base import BaseEstimator, BaseObject
 
 __all__: list[str] = [

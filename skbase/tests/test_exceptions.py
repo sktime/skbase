@@ -5,7 +5,6 @@ tests in this module:
     test_exceptions_raise_error - Test that skbase exceptions raise expected error.
 """
 
-
 import pytest
 
 from skbase._exceptions import FixtureGenerationError, NotFittedError
