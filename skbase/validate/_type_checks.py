@@ -210,11 +210,12 @@ def is_sequence(
     is_valid_sequence = isinstance(input_seq, sequence_type_)
 
     # Optionally verify elements have correct types
-    if is_valid_sequence and element_type is not None:
+    if element_type is not None:
         element_type_ = _convert_scalar_seq_type_input_to_tuple(
             element_type, input_name="element_type"
         )
-        is_valid_sequence = all(isinstance(e, element_type_) for e in input_seq)
+        if is_valid_sequence:
+            is_valid_sequence = all(isinstance(e, element_type_) for e in input_seq)
 
     return is_valid_sequence
 
