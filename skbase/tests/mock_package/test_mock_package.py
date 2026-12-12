@@ -21,7 +21,7 @@ class CompositionDummy(BaseObject):
         self.foo_ = deepcopy(foo)
         self.bar = bar
 
-        super(CompositionDummy, self).__init__()
+        super().__init__()
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):

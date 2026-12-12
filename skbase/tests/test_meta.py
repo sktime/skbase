@@ -116,7 +116,7 @@ def test_basemetaestimator_has_check_is_fitted(fixture_metaestimator_instance):
     )
 
 
-@pytest.mark.parametrize("is_fitted_value", (True, False))
+@pytest.mark.parametrize("is_fitted_value", [True, False])
 def test_basemetaestimator_is_fitted(fixture_metaestimator_instance, is_fitted_value):
     """Test BaseEstimator `is_fitted` property returns expected value."""
     fixture_metaestimator_instance._is_fitted = is_fitted_value
