@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 # NotFittedError reuse code developed in scikit-learn. These elements
 # are copyrighted by the scikit-learn developers, BSD-3-Clause License. For
 # conditions see https://github.com/scikit-learn/scikit-learn/blob/main/COPYING
 """Custom exceptions used in ``skbase``."""
 
-from typing import List
 
-__author__: List[str] = ["fkiraly", "mloning", "rnkuhns"]
-__all__: List[str] = ["FixtureGenerationError", "NotFittedError"]
+__author__: list[str] = ["fkiraly", "mloning", "rnkuhns"]
+__all__: list[str] = ["FixtureGenerationError", "NotFittedError"]
 
 
 class FixtureGenerationError(Exception):

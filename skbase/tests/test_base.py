@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 # Elements of these tests reuse code developed in scikit-learn. These elements
 # are copyrighted by the scikit-learn developers, BSD-3-Clause License. For
@@ -71,7 +70,7 @@ __all__ = [
 
 import inspect
 from copy import deepcopy
-from typing import Any, Dict, Type
+from typing import Any
 
 import numpy as np
 import pytest
@@ -200,7 +199,7 @@ def fixture_reset_tester():
 
 
 @pytest.fixture
-def fixture_class_child_tags(fixture_class_child: Type[Child]):
+def fixture_class_child_tags(fixture_class_child: type[Child]):
     """Pytest fixture for tags of Child."""
     return fixture_class_child.get_class_tags()
 
@@ -267,7 +266,7 @@ def fixture_class_instance_no_param_interface():
 
 
 def test_get_class_tags(
-    fixture_class_child: Type[Child], fixture_class_child_tags: Any
+    fixture_class_child: type[Child], fixture_class_child_tags: Any
 ):
     """Test get_class_tags class method of BaseObject for correctness.
 
@@ -282,7 +281,7 @@ def test_get_class_tags(
     assert child_tags == fixture_class_child_tags, msg
 
 
-def test_get_class_tag(fixture_class_child: Type[Child], fixture_class_child_tags: Any):
+def test_get_class_tag(fixture_class_child: type[Child], fixture_class_child_tags: Any):
     """Test get_class_tag class method of BaseObject for correctness.
 
     Raises
@@ -309,7 +308,7 @@ def test_get_class_tag(fixture_class_child: Type[Child], fixture_class_child_tag
     assert child_tag_default_none is None, msg
 
 
-def test_get_tags(fixture_tag_class_object: Child, fixture_object_tags: Dict[str, Any]):
+def test_get_tags(fixture_tag_class_object: Child, fixture_object_tags: dict[str, Any]):
     """Test get_tags method of BaseObject for correctness.
 
     Raises
@@ -323,7 +322,7 @@ def test_get_tags(fixture_tag_class_object: Child, fixture_object_tags: Dict[str
     assert object_tags == fixture_object_tags, msg
 
 
-def test_get_tag(fixture_tag_class_object: Child, fixture_object_tags: Dict[str, Any]):
+def test_get_tag(fixture_tag_class_object: Child, fixture_object_tags: dict[str, Any]):
     """Test get_tag method of BaseObject for correctness.
 
     Raises
@@ -366,8 +365,8 @@ def test_get_tag_raises(fixture_tag_class_object: Child):
 
 def test_set_tags(
     fixture_object_instance_set_tags: Any,
-    fixture_object_set_tags: Dict[str, Any],
-    fixture_object_dynamic_tags: Dict[str, int],
+    fixture_object_set_tags: dict[str, Any],
+    fixture_object_dynamic_tags: dict[str, int],
 ):
     """Test set_tags method of BaseObject for correctness.
 
@@ -465,7 +464,7 @@ def test_clone_tags():
         assert test_obj_tags.get(tag) == another_base_obj_tags[tag]
 
 
-def test_is_composite(fixture_composition_dummy: Type[CompositionDummy]):
+def test_is_composite(fixture_composition_dummy: type[CompositionDummy]):
     """Test is_composite tag for correctness.
 
     Raises
@@ -480,9 +479,9 @@ def test_is_composite(fixture_composition_dummy: Type[CompositionDummy]):
 
 
 def test_components(
-    fixture_object: Type[BaseObject],
-    fixture_class_parent: Type[Parent],
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_object: type[BaseObject],
+    fixture_class_parent: type[Parent],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test component retrieval.
 
@@ -516,7 +515,7 @@ def test_components(
 
 
 def test_components_raises_error_base_class_is_not_class(
-    fixture_object: Type[BaseObject], fixture_composition_dummy: Type[CompositionDummy]
+    fixture_object: type[BaseObject], fixture_composition_dummy: type[CompositionDummy]
 ):
     """Test _component method raises error if base_class param is not class."""
     non_composite = fixture_composition_dummy(foo=42)
@@ -535,7 +534,7 @@ def test_components_raises_error_base_class_is_not_class(
 
 
 def test_components_raises_error_base_class_is_not_baseobject_subclass(
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test _component method raises error if base_class is not BaseObject subclass."""
 
@@ -644,7 +643,7 @@ def test_nested_set_params_and_alias():
 
 # Test parameter interface (get_params, set_params, reset and related methods)
 # Some tests of get_params and set_params are adapted from sklearn tests
-def test_reset(fixture_reset_tester: Type[ResetTester]):
+def test_reset(fixture_reset_tester: type[ResetTester]):
     """Test reset method for correct behaviour, on a simple estimator.
 
     Raises
@@ -671,7 +670,7 @@ def test_reset(fixture_reset_tester: Type[ResetTester]):
     assert hasattr(x, "foo")
 
 
-def test_reset_composite(fixture_reset_tester: Type[ResetTester]):
+def test_reset_composite(fixture_reset_tester: type[ResetTester]):
     """Test reset method for correct behaviour, on a composite estimator."""
     y = fixture_reset_tester(42)
     x = fixture_reset_tester(a=y)
@@ -686,7 +685,7 @@ def test_reset_composite(fixture_reset_tester: Type[ResetTester]):
     assert not hasattr(x.a, "d")
 
 
-def test_get_init_signature(fixture_class_parent: Type[Parent]):
+def test_get_init_signature(fixture_class_parent: type[Parent]):
     """Test error is raised when invalid init signature is used."""
     init_sig = fixture_class_parent._get_init_signature()
     init_sig_is_list = isinstance(init_sig, list)
@@ -699,7 +698,7 @@ def test_get_init_signature(fixture_class_parent: Type[Parent]):
 
 
 def test_get_init_signature_raises_error_for_invalid_signature(
-    fixture_invalid_init: Type[InvalidInitSignatureTester],
+    fixture_invalid_init: type[InvalidInitSignatureTester],
 ):
     """Test error is raised when invalid init signature is used."""
     with pytest.raises(RuntimeError):
@@ -708,9 +707,9 @@ def test_get_init_signature_raises_error_for_invalid_signature(
 
 @pytest.mark.parametrize("sort", [True, False])
 def test_get_param_names(
-    fixture_object: Type[BaseObject],
-    fixture_class_parent: Type[Parent],
-    fixture_class_parent_expected_params: Dict[str, Any],
+    fixture_object: type[BaseObject],
+    fixture_class_parent: type[Parent],
+    fixture_class_parent_expected_params: dict[str, Any],
     sort: bool,
 ):
     """Test that get_param_names returns list of string parameter names."""
@@ -725,10 +724,10 @@ def test_get_param_names(
 
 
 def test_get_params(
-    fixture_class_parent: Type[Parent],
-    fixture_class_parent_expected_params: Dict[str, Any],
+    fixture_class_parent: type[Parent],
+    fixture_class_parent_expected_params: dict[str, Any],
     fixture_class_instance_no_param_interface: NoParamInterface,
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test get_params returns expected parameters."""
     # Simple test of returned params
@@ -752,8 +751,8 @@ def test_get_params(
 
 
 def test_get_params_invariance(
-    fixture_class_parent: Type[Parent],
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_class_parent: type[Parent],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test that get_params(deep=False) is subset of get_params(deep=True)."""
     composite = fixture_composition_dummy(foo=fixture_class_parent(), bar=84)
@@ -781,7 +780,7 @@ def test_get_params_deep_with_baseobject_class_param():
     assert not any(key.startswith("nested_cls__") for key in params)
 
 
-def test_get_params_after_set_params(fixture_class_parent: Type[Parent]):
+def test_get_params_after_set_params(fixture_class_parent: type[Parent]):
     """Test that get_params returns the same thing before and after set_params.
 
     Based on scikit-learn check in check_estimator.
@@ -822,9 +821,9 @@ def test_get_params_after_set_params(fixture_class_parent: Type[Parent]):
 
 
 def test_set_params(
-    fixture_class_parent: Type[Parent],
-    fixture_class_parent_expected_params: Dict[str, Any],
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_class_parent: type[Parent],
+    fixture_class_parent_expected_params: dict[str, Any],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test set_params works as expected."""
     # Simple case of setting a parameter
@@ -847,7 +846,7 @@ def test_set_params(
 
 def test_set_params_raises_error_non_existent_param(
     fixture_class_parent_instance: Parent,
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test set_params raises an error when passed a non-existent parameter name."""
     # non-existing parameter in svc
@@ -864,7 +863,7 @@ def test_set_params_raises_error_non_existent_param(
 
 def test_set_params_raises_error_non_interface_composite(
     fixture_class_instance_no_param_interface: NoParamInterface,
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test set_params raises error when setting param of non-conforming composite."""
     # When a composite is made up of a class that doesn't have the BaseObject
@@ -891,7 +890,7 @@ def test_raises_on_get_params_for_param_arg_not_assigned_to_attribute():
 
 
 def test_set_params_with_no_param_to_set_returns_object(
-    fixture_class_parent: Type[Parent],
+    fixture_class_parent: type[Parent],
 ):
     """Test set_params correctly returns self when no parameters are set."""
     base_obj = fixture_class_parent()
@@ -929,9 +928,9 @@ def test_clone_2(fixture_class_parent_instance: Parent):
 
 
 def test_clone_raises_error_for_nonconforming_objects(
-    fixture_invalid_init: Type[InvalidInitSignatureTester],
-    fixture_buggy: Type[Buggy],
-    fixture_modify_param: Type[ModifyParam],
+    fixture_invalid_init: type[InvalidInitSignatureTester],
+    fixture_buggy: type[Buggy],
+    fixture_modify_param: type[ModifyParam],
 ):
     """Test that clone raises an error on nonconforming BaseObjects."""
     buggy = fixture_buggy()
@@ -1054,7 +1053,7 @@ def test_nested_config_after_clone_tags(clone_config):
     ],
 )
 def test_clone_none_and_empty_array_nan_sparse_matrix(
-    fixture_class_parent: Type[Parent], c_value
+    fixture_class_parent: type[Parent], c_value
 ):
     from sklearn.base import clone
 
@@ -1073,7 +1072,7 @@ def test_clone_none_and_empty_array_nan_sparse_matrix(
         assert base_obj.c is new_base_obj2.c
 
 
-def test_clone_estimator_types(fixture_class_parent: Type[Parent]):
+def test_clone_estimator_types(fixture_class_parent: type[Parent]):
     """Test clone works for parameters that are types rather than instances."""
     base_obj = fixture_class_parent(c=fixture_class_parent)
     new_base_obj = base_obj.clone()
@@ -1086,7 +1085,7 @@ def test_clone_estimator_types(fixture_class_parent: Type[Parent]):
     reason="skip test if sklearn is not available",
 )  # sklearn is part of the dev dependency set, test should be executed with that
 def test_clone_class_rather_than_instance_raises_error(
-    fixture_class_parent: Type[Parent],
+    fixture_class_parent: type[Parent],
 ):
     """Test clone raises expected error when cloning a class instead of an instance."""
     from sklearn.base import clone
@@ -1130,8 +1129,8 @@ def test_clone_sklearn_composite_retains_config():
 
 # Tests of BaseObject pretty printing representation inspired by sklearn
 def test_baseobject_repr(
-    fixture_class_parent: Type[Parent],
-    fixture_composition_dummy: Type[CompositionDummy],
+    fixture_class_parent: type[Parent],
+    fixture_composition_dummy: type[CompositionDummy],
 ):
     """Test BaseObject repr works as expected."""
     # Simple test where all parameters are left at defaults
@@ -1221,7 +1220,7 @@ def test_get_test_params(fixture_class_parent_instance: Parent):
 
 
 def test_get_test_params_raises_error_when_params_required(
-    fixture_required_param: Type[RequiredParam],
+    fixture_required_param: type[RequiredParam],
 ):
     """Test get_test_params raises an error when parameters are required."""
     with pytest.raises(ValueError):
@@ -1229,7 +1228,7 @@ def test_get_test_params_raises_error_when_params_required(
 
 
 def test_create_test_instance(
-    fixture_class_parent: Type[Parent], fixture_class_parent_instance: Parent
+    fixture_class_parent: type[Parent], fixture_class_parent_instance: Parent
 ):
     """Test first that create_test_instance logic works."""
     base_obj = fixture_class_parent.create_test_instance()

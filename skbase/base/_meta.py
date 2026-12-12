@@ -1,5 +1,4 @@
 #!/usr/bin/env python3 -u
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 # BaseMetaObject and BaseMetaEstimator reuse code developed in scikit-learn and sktime.
 # These elements are copyrighted by the respective
@@ -321,14 +320,14 @@ class _MetaObjectMixin:
             A sequence of unique string names that follow named object API rules.
         """
         if len(set(names)) != len(names):
-            raise ValueError("Names provided are not unique: {0!r}".format(list(names)))
+            raise ValueError(f"Names provided are not unique: {list(names)!r}")
         # Get names that match direct parameter
         invalid_names = set(names).intersection(self.get_params(deep=False))
         invalid_names = invalid_names.union({name for name in names if "__" in name})
         if invalid_names:
             raise ValueError(
                 "Object names conflict with constructor argument or "
-                "contain '__': {0!r}".format(sorted(invalid_names))
+                f"contain '__': {sorted(invalid_names)!r}"
             )
         if make_unique:
             names = make_strings_unique(names)

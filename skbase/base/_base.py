@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 # Elements of BaseObject reuse code developed in scikit-learn. These elements
 # are copyrighted by the scikit-learn developers, BSD-3-Clause License. For
@@ -58,17 +57,16 @@ import re
 import warnings
 from collections import defaultdict
 from copy import deepcopy
-from functools import lru_cache
+from functools import cache
 from inspect import isclass
-from typing import List
 
 from skbase._exceptions import NotFittedError
 from skbase.base._clone_base import _check_clone, _clone
 from skbase.base._pretty_printing._object_html_repr import _object_html_repr
 from skbase.base._tagmanager import _FlagManager
 
-__author__: List[str] = ["fkiraly", "mloning", "RNKuhns", "tpvasconcelos"]
-__all__: List[str] = ["BaseEstimator", "BaseObject"]
+__author__: list[str] = ["fkiraly", "mloning", "RNKuhns", "tpvasconcelos"]
+__all__: list[str] = ["BaseEstimator", "BaseObject"]
 
 
 class BaseObject(_FlagManager):
@@ -215,7 +213,7 @@ class BaseObject(_FlagManager):
         return None
 
     @classmethod
-    @lru_cache(maxsize=None)
+    @cache
     def _get_init_signature(cls):
         """Get class init signature.
 

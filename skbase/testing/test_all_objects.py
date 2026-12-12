@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 """Suite of tests for all objects.
 
@@ -9,7 +8,6 @@ import numbers
 import types
 from copy import deepcopy
 from inspect import getfullargspec, isclass, signature
-from typing import List
 
 import numpy as np
 import pytest
@@ -23,7 +21,7 @@ from skbase.testing.utils.inspect import _get_args
 from skbase.utils.deep_equals import deep_equals
 from skbase.utils.dependencies import _check_soft_dependencies
 
-__author__: List[str] = ["fkiraly"]
+__author__: list[str] = ["fkiraly"]
 
 
 class BaseFixtureGenerator:

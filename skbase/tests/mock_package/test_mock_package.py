@@ -1,18 +1,16 @@
-# -*- coding: utf-8 -*-
 """Mock package for testing skbase functionality."""
 
 from copy import deepcopy
-from typing import List
 
 from skbase.base import BaseObject
 
-__all__: List[str] = [
+__all__: list[str] = [
     "CompositionDummy",
     "InheritsFromBaseObject",
     "AnotherClass",
     "NotABaseObject",
 ]
-__author__: List[str] = ["fkiraly", "RNKuhns"]
+__author__: list[str] = ["fkiraly", "RNKuhns"]
 
 
 class CompositionDummy(BaseObject):

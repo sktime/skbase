@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 """Tests for skbase lookup functionality."""
 
@@ -11,7 +10,6 @@ import pathlib
 import sys
 from copy import deepcopy
 from types import ModuleType
-from typing import List
 
 import pandas as pd
 import pytest
@@ -47,8 +45,8 @@ from skbase.tests.mock_package.test_mock_package import (
     NotABaseObject,
 )
 
-__author__: List[str] = ["RNKuhns", "fkiraly"]
-__all__: List[str] = []
+__author__: list[str] = ["RNKuhns", "fkiraly"]
+__all__: list[str] = []
 
 
 MODULE_METADATA_EXPECTED_KEYS = (
