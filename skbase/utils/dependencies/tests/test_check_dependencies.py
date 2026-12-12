@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """Tests for _check_soft_dependencies utility."""
 
+from importlib import metadata
 from unittest.mock import patch
 
 import pytest
 from packaging.requirements import InvalidRequirement
+from packaging.version import Version
 
 from skbase.utils.dependencies import (
     _check_python_version,
@@ -140,6 +142,40 @@ def test_check_soft_dependencies_case_sensitive():
     assert not _check_soft_dependencies(
         "scikit_base>=0.1.0", case_sensitive=True, severity="none"
     )
+
+
+@pytest.mark.parametrize(
+    "specifier_template, expected",
+    [
+        ("~={major}.0", True),
+        ("=={major}.*", True),
+        ("!={next_major}.*", True),
+        ("=={next_major}.*", False),
+        ("!={major}.*", False),
+        ("~={next_major}.0", False),
+    ],
+)
+def test_check_soft_dependencies_compatible_and_wildcard_specifiers(
+    specifier_template, expected
+):
+    """Test that ~= and .* specifiers are evaluated correctly."""
+    numpy_major = Version(metadata.version("numpy")).major
+    specifier = specifier_template.format(major=numpy_major, next_major=numpy_major + 1)
+
+    assert _check_soft_dependencies(f"numpy{specifier}", severity="none") is expected
+
+
+@pytest.mark.parametrize(
+    "requirement, pkg_version",
+    [("pkg~=2.3.4.post1", "2.3.4.post1"), ("pkg===2.0", "2.0")],
+)
+def test_check_soft_dependencies_normalized_specifiers(requirement, pkg_version):
+    """Test that normalized ~= and === specifiers match the installed version."""
+    with patch(
+        "skbase.utils.dependencies._dependencies._get_pkg_version",
+        return_value=Version(pkg_version),
+    ):
+        assert _check_soft_dependencies(requirement, severity="none") is True
 
 
 @patch("skbase.utils.dependencies._dependencies.sys")
