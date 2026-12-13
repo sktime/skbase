@@ -10,7 +10,8 @@ def set_random_state(estimator, random_state=None, deep=True, root_policy="copy"
     Finds ``random_state`` named parameters via ``estimator.get_params``,
     and sets them to integers derived from ``random_state`` via ``set_params``.
     These integers are sampled from chain hashing via ``sample_dependent_seed``,
-    and guarantee pseudo-random independence of seeded random generators.
+    using entropy drawn from ``random_state``, and reduced to the 32-bit range
+    accepted by NumPy and scikit-learn random generators.
 
     Applies to ``random_state`` parameters in ``estimator`` depending on
     ``root_policy``, and remaining component estimators if and only if ``deep=True``.
@@ -57,7 +58,9 @@ def set_random_state(estimator, random_state=None, deep=True, root_policy="copy"
         if key.endswith("__random_state") and deep:
             keys.append(key)
 
-    seeds = sample_dependent_seed(random_state, n_seeds=len(keys))
+    seed = int(random_state.randint(0, 2**32, dtype="uint32")) if keys else 0
+    seeds = sample_dependent_seed(seed, n_seeds=len(keys))
+    seeds = [seed % 2**32 for seed in seeds]
     to_set = dict(zip(keys, seeds))
 
     if root_policy == "copy" and "random_state" in to_set:

@@ -9,6 +9,58 @@ from skbase.utils.random_state import sample_dependent_seed, set_random_state
 __author__ = ["fkiraly"]
 
 
+@pytest.mark.parametrize("seed", [0, 42, 43])
+def test_set_random_state_derived_seeds_are_usable(seed):
+    """Derived root and component seeds must be valid NumPy seeds."""
+    from skbase.base import BaseObject
+    from skbase.utils.random_state import check_random_state
+
+    class SeededObject(BaseObject):
+        """Object with an optional seeded component."""
+
+        def __init__(self, component=None, random_state=None):
+            """Initialize the object and its component."""
+            self.component = component
+            self.random_state = random_state
+            super().__init__()
+
+    obj = SeededObject(component=SeededObject())
+    assert set_random_state(obj, seed, root_policy="new") is obj
+    seeds = [obj.random_state, obj.component.random_state]
+    assert seeds[0] != seeds[1]
+    for derived_seed in seeds:
+        assert 0 <= derived_seed < 2**32
+        check_random_state(derived_seed)
+
+
+def test_set_random_state_derived_seeds_depend_on_input():
+    """Integer seeds must be reproducible and distinguish different inputs."""
+    tree = pytest.importorskip("sklearn.tree")
+
+    def derive(seed):
+        obj = tree.DecisionTreeRegressor()
+        set_random_state(obj, seed, root_policy="new")
+        return obj.random_state
+
+    assert derive(42) == derive(42)
+    assert derive(42) != derive(43)
+
+
+def test_set_random_state_consumes_generator_state():
+    """Repeated calls with one generator must draw different derived seeds."""
+    from skbase.utils.random_state import check_random_state
+
+    tree = pytest.importorskip("sklearn.tree")
+    generator = check_random_state(42)
+    first = set_random_state(tree.DecisionTreeRegressor(), generator, root_policy="new")
+    second = set_random_state(
+        tree.DecisionTreeRegressor(), generator, root_policy="new"
+    )
+    assert first.random_state != second.random_state
+    first.fit([[0], [1]], [0, 1])
+    second.fit([[0], [1]], [0, 1])
+
+
 @pytest.mark.parametrize("seed", [1, 42, "foo"])
 @pytest.mark.parametrize("n_seeds", [None, 0, 1, 12])
 def test_sample_dependent_seed(seed, n_seeds):
