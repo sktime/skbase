@@ -400,3 +400,66 @@ class TestJAXArrayEquality:
         x = jnp.array(42)
         y = jnp.array(43)
         assert not deep_equals(x, y)
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
+@pytest.mark.parametrize("field_dtype", ["int64", "float64", "U4", ("int64", (2,))])
+@pytest.mark.parametrize("different", [False, True])
+def test_deep_equals_numpy_structured_array(field_dtype, different):
+    """Compare structured-array fields, including strings and subarrays."""
+    import numpy as np
+
+    x = np.zeros(2, dtype=[("value", field_dtype), ("other", "int32")])
+    y = x.copy()
+    if different:
+        y["other"][1] = 1
+
+    assert deep_equals(x, y) is (not different)
+    is_equal, msg = deep_equals(x, y, return_msg=True)
+    assert is_equal is (not different)
+    if different:
+        assert "other" in msg
+    else:
+        assert msg == ""
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
+@pytest.mark.parametrize("shape", [(), (0,), (2,)])
+def test_deep_equals_numpy_structured_array_nan(shape):
+    """Preserve NaN equality inside structured arrays of any shape."""
+    import numpy as np
+
+    x = np.zeros(shape, dtype=[("value", "float64"), ("nested", [("x", "float64")])])
+    x["value"] = np.nan
+    x["nested"]["x"] = np.nan
+    assert deep_equals(x, x.copy(), return_msg=True) == (True, "")
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
+@pytest.mark.parametrize("different", [False, True])
+def test_deep_equals_numpy_structured_object_field(different):
+    """Recurse into object fields containing NumPy arrays."""
+    import numpy as np
+
+    x = np.empty(1, dtype=[("value", "object")])
+    x["value"][0] = np.array([1, 2])
+    y = deepcopy(x)
+    if different:
+        y["value"][0][1] = 3
+
+    assert deep_equals(x, y) is (not different)
+    is_equal, msg = deep_equals(x, y, return_msg=True)
+    assert is_equal is (not different)
+    if different:
+        assert msg.startswith("['value']")
+    else:
+        assert msg == ""
