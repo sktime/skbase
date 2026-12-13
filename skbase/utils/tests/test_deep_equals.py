@@ -178,6 +178,33 @@ def test_deep_equals_numpy_object_array_equal(shape):
     assert deep_equals(x, y, return_msg=True) == (True, "")
 
 
+@pytest.mark.skipif(
+    not _check_soft_dependencies("pandas", severity="none"),
+    reason="pandas not available",
+)
+@pytest.mark.parametrize("index_dtype", ["int32", "int64", "float64"])
+@pytest.mark.parametrize("values", [[1, 2], ["a", "b"]])
+def test_deep_equals_dataframe_multiindex_dtypes(index_dtype, values):
+    """Compare MultiIndex level dtypes independently of DataFrame column dtypes."""
+    import pandas as pd
+
+    x_index = pd.MultiIndex.from_arrays([pd.Index([1, 2], dtype="int64"), ["a", "b"]])
+    y_index = pd.MultiIndex.from_arrays(
+        [pd.Index([1, 2], dtype=index_dtype), ["a", "b"]]
+    )
+    x = pd.DataFrame({"value": values}, index=x_index)
+    y = pd.DataFrame({"value": values}, index=y_index)
+    expected = index_dtype == "int64"
+
+    assert deep_equals(x, y) is expected
+    is_equal, msg = deep_equals(x, y, return_msg=True)
+    assert is_equal is expected
+    if expected:
+        assert msg == ""
+    else:
+        assert msg.startswith(".index.dtypes")
+
+
 # Add JAX examples
 if _check_soft_dependencies("jax", severity="none"):
     import jax.numpy as jnp
