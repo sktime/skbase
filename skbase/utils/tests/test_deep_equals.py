@@ -135,6 +135,24 @@ def copy_except_if_sklearn(obj):
     not _check_soft_dependencies("numpy", severity="none"),
     reason="numpy not available",
 )
+def test_deep_equals_numpy_masked_arrays():
+    """Changing only which entries are observed must affect equality."""
+    import numpy as np
+
+    x = np.ma.array([2.0, 20.0])
+    y = np.ma.array([2.0, 20.0], mask=[False, False])
+    assert deep_equals(x, y)
+
+    y[1] = np.ma.masked
+    assert not deep_equals(x, y)
+    assert deep_equals(y, x, return_msg=True) == (False, ".mask")
+    assert deep_equals(y, y.copy())
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
 @pytest.mark.parametrize("shape", [(3,), (1, 3), (3, 1)])
 @pytest.mark.parametrize("difference_index", [0, 1, 2])
 @pytest.mark.parametrize("nested", [False, True])
