@@ -670,7 +670,7 @@ def _normalize_requirement(req):
     """Normalize packaging Requirement by removing build metadata from versions.
 
     Wildcard (``.*``) specifiers are left unchanged,
-    and ``~=`` specifiers keep their number of release segments.
+    and ``~=`` specifiers keep up to three release segments.
 
     Parameters
     ----------

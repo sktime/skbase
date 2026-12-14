@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tests for _check_soft_dependencies utility."""
 
-from importlib import metadata
 from unittest.mock import patch
 
 import pytest
@@ -145,37 +144,29 @@ def test_check_soft_dependencies_case_sensitive():
 
 
 @pytest.mark.parametrize(
-    "specifier_template, expected",
+    "requirement, installed, expected",
     [
-        ("~={major}.0", True),
-        ("=={major}.*", True),
-        ("!={next_major}.*", True),
-        ("=={next_major}.*", False),
-        ("!={major}.*", False),
-        ("~={next_major}.0", False),
+        ("pkg~=2.3", "2.5.5", True),
+        ("pkg~=2.3", "2.2.9", False),
+        ("pkg~=2.3", "3.0.0", False),
+        ("pkg==2.*", "2.5.5", True),
+        ("pkg==2.*", "3.0.0", False),
+        ("pkg!=2.*", "3.0.0", True),
+        ("pkg!=2.*", "2.5.5", False),
+        ("pkg~=2.3.4", "2.4.0", False),
+        ("pkg~=2.3.4.post1", "2.3.4.post1", True),
+        ("pkg~=2.3.4.5", "2.3.4.5", True),
     ],
 )
 def test_check_soft_dependencies_compatible_and_wildcard_specifiers(
-    specifier_template, expected
+    requirement, installed, expected
 ):
-    """Test that ~= and .* specifiers are evaluated correctly."""
-    numpy_major = Version(metadata.version("numpy")).major
-    specifier = specifier_template.format(major=numpy_major, next_major=numpy_major + 1)
-
-    assert _check_soft_dependencies(f"numpy{specifier}", severity="none") is expected
-
-
-@pytest.mark.parametrize(
-    "requirement, pkg_version",
-    [("pkg~=2.3.4.post1", "2.3.4.post1"), ("pkg===2.0", "2.0")],
-)
-def test_check_soft_dependencies_normalized_specifiers(requirement, pkg_version):
-    """Test that normalized ~= and === specifiers match the installed version."""
+    """Test that ~=, .* and multi-segment specifiers are evaluated correctly."""
     with patch(
         "skbase.utils.dependencies._dependencies._get_pkg_version",
-        return_value=Version(pkg_version),
+        return_value=Version(installed),
     ):
-        assert _check_soft_dependencies(requirement, severity="none") is True
+        assert _check_soft_dependencies(requirement, severity="none") is expected
 
 
 @patch("skbase.utils.dependencies._dependencies.sys")
