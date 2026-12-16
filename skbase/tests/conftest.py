@@ -1,11 +1,8 @@
-# -*- coding: utf-8 -*-
 """Common functionality for skbase unit tests."""
-
-from typing import List
 
 from skbase.base import BaseEstimator, BaseObject
 
-__all__: List[str] = [
+__all__: list[str] = [
     "SKBASE_BASE_CLASSES",
     "SKBASE_MODULES",
     "SKBASE_PUBLIC_MODULES",
@@ -14,7 +11,7 @@ __all__: List[str] = [
     "SKBASE_PUBLIC_FUNCTIONS_BY_MODULE",
     "SKBASE_FUNCTIONS_BY_MODULE",
 ]
-__author__: List[str] = ["fkiraly", "RNKuhns"]
+__author__: list[str] = ["fkiraly", "RNKuhns"]
 
 # bug 442 fixed: metaclasses now discovered correctly on all Python versions
 IMPORT_CLS = ("CommonMagicMeta", "MagicAttribute")
