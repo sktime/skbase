@@ -8,6 +8,7 @@ tests in this module:
     test_has_check_is_fitted - Test that BaseEstimator has check_is_fitted interface.
     test_is_fitted  - Test that is_fitted property returns _is_fitted as expected.
     test_check_is_fitted_raises_error_when_unfitted - Test check_is_fitted raises error.
+    test_get_fitted_params_falsy_component - Test falsy component fitted params.
 """
 
 __author__ = ["fkiraly", "RNKuhns"]
@@ -127,3 +128,39 @@ def test_get_fitted_params():
     assert comp_f_params["foo"] is not composite.foo
     assert comp_f_params_shallow["foo"] is composite.foo_
     assert comp_f_params_shallow["foo"] is not composite.foo
+
+
+class EmptyContainerDummy:
+    """Falsy non-skbase component with a fitted attribute, e.g., an empty pipeline."""
+
+    def __init__(self):
+        self.baz_ = 42
+
+    def __len__(self):
+        """Return length zero, so the component is falsy."""
+        return 0
+
+
+class NestingCompositionDummy(FittableCompositionDummy):
+    """Composite that nests fitted params of EmptyContainerDummy components."""
+
+    GET_FITTED_PARAMS_NESTING = (EmptyContainerDummy,)
+
+
+def test_get_fitted_params_falsy_component():
+    """Tests fitted parameter retrieval for a falsy nested component.
+
+    Raises
+    ------
+    AssertionError if fitted params of a component with ``__len__`` returning 0
+        are not retrieved from that component, but from the composite instead
+    """
+    composite = NestingCompositionDummy(foo=EmptyContainerDummy())
+    composite.fit()
+
+    # checked first, as get_fitted_params does not terminate if this fails
+    assert composite._get_fitted_params_default(composite.foo_) == {"baz": 42}
+
+    comp_f_params = composite.get_fitted_params()
+    assert set(comp_f_params) == {"foo", "foo__baz"}
+    assert comp_f_params["foo__baz"] == 42
