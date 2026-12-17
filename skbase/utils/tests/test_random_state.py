@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 """Tests of random_seed related functionality."""
 
@@ -47,7 +46,7 @@ def test_set_random_state(external, deep, root_policy):
         def __init__(self, foo):
             self.foo = foo
 
-            super(DummyDummy, self).__init__()
+            super().__init__()
 
     class SeedCompositionDummy(BaseObject):
         """Potentially composite object, for testing."""
@@ -56,7 +55,7 @@ def test_set_random_state(external, deep, root_policy):
             self.foo = foo
             self.random_state = random_state
 
-            super(SeedCompositionDummy, self).__init__()
+            super().__init__()
 
     simple = SeedCompositionDummy(foo=1, random_state=41)
     seedless = DummyDummy(foo=42)

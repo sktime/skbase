@@ -1,25 +1,24 @@
-# -*- coding: utf-8 -*-
 """Testing utility for easy generation of conditional fixtures in pytest_generate_tests.
 
 Exports create_conditional_fixtures_and_names utility
 """
 
+from collections.abc import Callable
 from copy import deepcopy
-from typing import Callable, Dict, List
 
 from skbase._exceptions import FixtureGenerationError
 from skbase.utils._nested_iter import _remove_single
 from skbase.validate import check_sequence
 
-__author__: List[str] = ["fkiraly"]
-__all__: List[str] = ["create_conditional_fixtures_and_names"]
+__author__: list[str] = ["fkiraly"]
+__all__: list[str] = ["create_conditional_fixtures_and_names"]
 
 
 def create_conditional_fixtures_and_names(
     test_name: str,
-    fixture_vars: List[str],
-    generator_dict: Dict[str, Callable],
-    fixture_sequence: List[str] = None,
+    fixture_vars: list[str],
+    generator_dict: dict[str, Callable],
+    fixture_sequence: list[str] = None,
     raise_exceptions: bool = False,
     deepcopy_fixtures: bool = False,
 ):

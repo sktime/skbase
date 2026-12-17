@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Tests for _check_soft_dependencies utility."""
 
 import warnings

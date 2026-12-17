@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 """Tests of the functionality for validating iterables of named objects.
 
@@ -9,7 +8,6 @@ tests in this module include:
 - test_check_sequence_named_objects_output
 """
 
-__author__ = ["RNKuhns"]
 import pytest
 
 from skbase.base import BaseEstimator, BaseObject
