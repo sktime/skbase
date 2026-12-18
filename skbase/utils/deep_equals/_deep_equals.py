@@ -67,6 +67,7 @@ def deep_equals(x, y, return_msg=False, plugins=None):
             .keys - if dict, keys of dict are not equal
                     if class/object, names of attributes and methods are not equal
             .dtype - dtype of pandas or numpy object is not equal
+            .mask - masks of NumPy masked arrays are not equal
             .index - index of pandas object is not equal
             .series_equals, .df_equals, .index_equals - .equals of pd returns False
             [i] - if tuple/list or object-dtype array: i-th element not equal
@@ -152,6 +153,11 @@ def _numpy_equals_plugin(x, y, return_msg=False, deep_equals=None):
         return ret(False, f".shape, x.shape = {x.shape} != y.shape = {y.shape}")
     if x.dtype != y.dtype:
         return ret(False, f".dtype, x.dtype = {x.dtype} != y.dtype = {y.dtype}")
+    # np.array_equal compares the underlying data, not the mask.
+    if np.ma.isMaskedArray(x) and not np.array_equal(
+        np.ma.getmaskarray(x), np.ma.getmaskarray(y)
+    ):
+        return ret(False, ".mask")
     if x.dtype == "str" or np.issubdtype(x.dtype, np.character):
         return ret(np.array_equal(x, y), ".values")
     elif x.dtype == "object":
