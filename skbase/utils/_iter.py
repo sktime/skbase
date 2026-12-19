@@ -156,6 +156,16 @@ def _format_seq_to_str(seq, sep=", ", last_sep=None, remove_type_text=True):
     return output_str
 
 
+def _check_name_template(obj):
+    """Reject iterators before flattening consumes the template for unflatten."""
+    if isinstance(obj, collections.abc.Iterator):
+        raise TypeError("Use a list or tuple instead of an iterator for names.")
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            if not isinstance(item, str):
+                _check_name_template(item)
+
+
 # copied from sktime _HeterogenousMetaEstimator._make_strings_unique
 def make_strings_unique(str_list):
     """Make a list or tuple of strings unique by appending number of occurrence.
@@ -188,6 +198,8 @@ def make_strings_unique(str_list):
     >>> make_strings_unique(some_strs)
     ['abc_1_1', 'abc_2', 'bcd', 'abc_1_2']
     """
+    _check_name_template(str_list)
+
     # if strlist is not flat, flatten and apply method, then unflatten
     if not is_flat(str_list):
         flat_str_list = flatten(str_list)

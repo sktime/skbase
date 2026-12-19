@@ -47,8 +47,8 @@ def _remove_single(x):
 def flatten(obj):
     """Flatten nested list/tuple structure.
 
-    Converts a nested iterable or sequence to a flat output iterable/sequence
-    with the same and order of elements.
+    Flatten nested iterables in order. A top-level iterator is consumed
+    once and its elements are returned in a list.
 
     Parameters
     ----------
@@ -71,8 +71,10 @@ def flatten(obj):
         obj, (collections.abc.Iterable, collections.abc.Sequence)
     ) or isinstance(obj, str):
         return [obj]
-    else:
-        return type(obj)([y for x in obj for y in flatten(x)])
+    flat = [y for x in obj for y in flatten(x)]
+    if isinstance(obj, collections.abc.Iterator):
+        return flat
+    return type(obj)(flat)
 
 
 def unflatten(obj, template):
