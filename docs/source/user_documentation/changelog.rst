@@ -14,6 +14,53 @@ You can also subscribe to ``skbase``'s
 
 For planned changes and upcoming releases, see our :ref:`roadmap`.
 
+
+[1.2.2] - 2026-12-19
+====================
+
+Maintenance and bugfix release.
+
+Bugfixes
+--------
+
+* [BUG] Preserve multipart parameter aliases in ``BaseObject.set_params``
+  (:pr:`628`) :user:`yqia03`
+* [BUG] fix circular import when ``skbase.validate`` is imported before ``skbase.base``
+  (:pr:`635`) :user:`sshivanshg`
+* [BUG] fix ``get_fitted_params`` replacing a falsy component with self
+  (:pr:`641`) :user:`sshivanshg`
+* [BUG] Avoid iterating non-sequence inputs in ``is_sequence``
+  when element_type is given (:pr:`638`) :user:`dineshjingar2001`
+
+Documentation
+-------------
+
+* [DOC] Fix broken sktime governance links in ``governance.rst``
+  (:pr:`622`) :user:`Aastha-spec-tech`
+
+Maintenance
+-----------
+
+* [MNT] [Dependabot](deps): Bump ``github/codeql-action``
+  from ``4.39.2`` to ``4.39.5`` (:pr:`627`) :user:`dependabot[bot]`
+* [MNT] [Dependabot](deps-dev): Update sphinx-design requirement
+  from ``<0.7.0`` to ``<0.9.0`` (:pr:`619`) :user:`dependabot[bot]`
+* [MNT] [Dependabot](deps): Bump ``github/codeql-action``
+  from ``4.39.5`` to ``4.39.6`` (:pr:`643`) :user:`dependabot[bot]`
+* [MNT] [Dependabot](deps): Bump ``github/codeql-action``
+  from ``4.39.6`` to ``4.39.7`` (:pr:`648`) :user:`dependabot[bot]`
+* [MNT] migrate ``pre-commit`` config to ``ruff`` (:pr:`639`) :user:`fkiraly`
+* [MNT] delete outdated ``SECURITY.md`` (:pr:`649`) :user:`fkiraly`
+
+Contributors
+------------
+:user:`Aastha-spec-tech`,
+:user:`dineshjingar2001`
+:user:`fkiraly`,
+:user:`sshivanshg`,
+:user:`yqia03`
+
+
 [1.2.1] - 2026-11-08
 ====================
 
