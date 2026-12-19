@@ -127,6 +127,15 @@ def test_make_strings_unique_output():
     assert make_strings_unique(some_strs) == ["abc_1", ("abc_2", "bcd")]
 
 
+@pytest.mark.parametrize("nested", [False, True])
+def test_make_strings_unique_rejects_iterator(nested):
+    """A one-shot iterator cannot be reused as a template for the unique names."""
+    names = (x for x in [["b"], "a"])
+    with pytest.raises(TypeError, match="list or tuple"):
+        make_strings_unique([("b", names)] if nested else names)
+    assert list(names) == [["b"], "a"]
+
+
 def test_make_strings_unique_immutable_input():
     """Test that make_strings_unique does not mutate its input in-place."""
     # Test with a flat list containing duplicates
