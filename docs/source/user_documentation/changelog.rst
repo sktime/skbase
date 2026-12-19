@@ -20,9 +20,6 @@ For planned changes and upcoming releases, see our :ref:`roadmap`.
 
 Maintenance and bugfix release.
 
-## What's Changed
-
-
 Bugfixes
 --------
 
