@@ -53,6 +53,12 @@ def test_flatten():
     )
 
 
+def test_flatten_iterators():
+    """Flatten one-shot iterators while preserving the outer container."""
+    assert flatten(x for x in [1, (2, 3)]) == [1, 2, 3]
+    assert flatten(("abc", iter([1, 2]), iter([]))) == ("abc", 1, 2)
+
+
 def test_unflatten():
     """Test output of unflatten."""
     assert unflatten([1, 2, 3, 4, 5, 6], [6, 3, [5, (2, 4)], 1]) == [
