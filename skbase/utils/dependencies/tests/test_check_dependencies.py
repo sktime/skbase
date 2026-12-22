@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from packaging.requirements import InvalidRequirement
+from packaging.version import Version
 
 from skbase.utils.dependencies import (
     _check_python_version,
@@ -139,6 +140,37 @@ def test_check_soft_dependencies_case_sensitive():
     assert not _check_soft_dependencies(
         "scikit_base>=0.1.0", case_sensitive=True, severity="none"
     )
+
+
+@pytest.mark.parametrize(
+    "requirement, installed, expected",
+    [
+        ("pkg~=2.3", "2.5.5", True),
+        ("pkg~=2.3", "2.2.9", False),
+        ("pkg~=2.3", "3.0.0", False),
+        ("pkg==2.*", "2.5.5", True),
+        ("pkg==2.*", "3.0.0", False),
+        ("pkg!=2.*", "3.0.0", True),
+        ("pkg!=2.*", "2.5.5", False),
+        ("pkg==1!2.*", "1!2.5.0", True),
+        ("pkg!=1!2.*", "1!2.5.0", False),
+        ("pkg==1!2.*", "1!3.0.0", False),
+        ("pkg==2.3.4.5.*", "2.3.4.5", True),
+        ("pkg!=2.3.4.5.*", "2.3.4.5", False),
+        ("pkg~=2.3.4", "2.4.0", False),
+        ("pkg~=2.3.4.post1", "2.3.4.post1", True),
+        ("pkg~=2.3.4.5", "2.3.4.5", True),
+    ],
+)
+def test_check_soft_dependencies_compatible_and_wildcard_specifiers(
+    requirement, installed, expected
+):
+    """Test that ~=, .* and multi-segment specifiers are evaluated correctly."""
+    with patch(
+        "skbase.utils.dependencies._dependencies._get_pkg_version",
+        return_value=Version(installed),
+    ):
+        assert _check_soft_dependencies(requirement, severity="none") is expected
 
 
 @patch("skbase.utils.dependencies._dependencies.sys")
