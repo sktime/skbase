@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Mixin class for flag and configuration settings management."""
 
 # copyright: sktime developers, BSD-3-Clause License (see LICENSE file)
@@ -9,7 +8,7 @@ __all__ = ["_FlagManager"]
 
 import inspect
 from copy import deepcopy
-from functools import lru_cache
+from functools import cache
 
 
 class _FlagManager:
@@ -211,7 +210,7 @@ class _FlagManager:
         return self
 
 
-@lru_cache(maxsize=None)
+@cache
 def _collect_class_flags_cached(cls, flag_attr_name):
     """Walk the MRO once per (cls, flag_attr_name) and cache the result.
 
