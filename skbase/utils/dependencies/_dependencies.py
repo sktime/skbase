@@ -668,8 +668,7 @@ def _check_estimator_deps(obj, msg=None, severity="error"):
 def _normalize_requirement(req):
     """Normalize packaging Requirement by removing build metadata from versions.
 
-    Wildcard (``.*``) specifiers are left unchanged,
-    and ``~=`` specifiers keep up to three release segments.
+    Wildcard (``.*``) and ``~=`` specifiers keep only up to three release segments.
 
     Parameters
     ----------
@@ -685,11 +684,11 @@ def _normalize_requirement(req):
     # Process each specifier in the requirement
     normalized_specs = []
     for spec in req.specifier:
-        if spec.version.endswith(".*"):
-            normalized_specs.append(spec)
-            continue
         # Create a new specifier without the build metadata
-        if spec.operator == "~=":
+        if spec.version.endswith(".*"):
+            release = Version(spec.version[:-2]).release[:3]
+            normalized_version = ".".join(str(x) for x in release) + ".*"
+        elif spec.operator == "~=":
             release = Version(spec.version).release[:3]
             normalized_version = ".".join(str(x) for x in release)
         else:
