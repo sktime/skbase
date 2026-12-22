@@ -669,6 +669,8 @@ def _normalize_requirement(req):
     """Normalize packaging Requirement by removing build metadata from versions.
 
     Wildcard (``.*``) and ``~=`` specifiers keep only up to three release segments.
+    A wildcard with four or more segments is therefore matched at three, e.g.,
+    ``!=2.3.4.5.*`` becomes ``!=2.3.4.*`` and also excludes ``2.3.4.1``.
 
     Parameters
     ----------
