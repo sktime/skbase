@@ -765,6 +765,42 @@ def test_reset_slot_shadowed_by_readonly_property():
     assert obj.a == 7
 
 
+def test_reset_iterator_slots_and_descriptor_edge_cases():
+    """Test reset discovers slots via MemberDescriptorType, not __slots__."""
+
+    class BaseIterSlotObj(BaseObject):
+        __slots__ = iter(("cache", "_priv", "__kept"))
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    class ChildInheritedSlotObj(BaseIterSlotObj):
+        __slots__ = ("child_state", "unset_slot")
+
+    obj = ChildInheritedSlotObj(a=4)
+    obj.cache = "cached"
+    obj._priv = "private"
+    obj._BaseIterSlotObj__kept = "double_underscore"
+    obj.child_state = "dirty"
+    # unset_slot intentionally left uninitialized
+
+    obj.reset()
+
+    assert not hasattr(obj, "cache")
+    assert not hasattr(obj, "_priv")
+    assert not hasattr(obj, "child_state")
+    assert not hasattr(obj, "unset_slot")
+    assert obj._BaseIterSlotObj__kept == "double_underscore"
+    assert obj.a == 4
+
+    # Repeated reset calls must remain safe and idempotent
+    obj.reset()
+    assert not hasattr(obj, "cache")
+    assert obj._BaseIterSlotObj__kept == "double_underscore"
+    assert obj.a == 4
+
+
 def test_reset_composite(fixture_reset_tester: type[ResetTester]):
     """Test reset method for correct behaviour, on a composite estimator."""
     y = fixture_reset_tester(42)

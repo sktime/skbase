@@ -152,17 +152,12 @@ class BaseObject(_FlagManager):
                 del self.__dict__[attr]
 
         for cls in type(self).__mro__:
-            slots = cls.__dict__.get("__slots__", ())
-            if isinstance(slots, str):
-                slots = (slots,)
-            for slot in slots:
-                if "__" not in slot:
-                    descriptor = cls.__dict__.get(slot)
-                    if isinstance(descriptor, MemberDescriptorType):
-                        try:
-                            descriptor.__delete__(self)
-                        except AttributeError:
-                            pass
+            for attr, descriptor in cls.__dict__.items():
+                if "__" not in attr and isinstance(descriptor, MemberDescriptorType):
+                    try:
+                        descriptor.__delete__(self)
+                    except AttributeError:
+                        pass
 
         # run init with a copy of parameters self had at the start
         self.__init__(**params)
