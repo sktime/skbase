@@ -696,6 +696,75 @@ def test_reset_shadowed_class_attribute(fixture_reset_tester: type[ResetTester])
     assert x.clsvar == 210
 
 
+def test_reset_dict_entry_with_readonly_property():
+    """Test reset deletes __dict__ entries directly without invoking property fdel."""
+
+    class ReadOnlyPropObj(BaseObject):
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+        @property
+        def state(self):
+            return self.__dict__.get("state")
+
+    obj = ReadOnlyPropObj(a=5)
+    obj.__dict__["state"] = "dirty"
+    obj.reset()
+    assert "state" not in obj.__dict__
+    assert obj.state is None
+    assert obj.a == 5
+
+
+def test_reset_string_slots():
+    """Test reset handles string-valued __slots__ as a single slot name."""
+
+    class StringSlotObj(BaseObject):
+        __slots__ = "cache"
+        c = "keep_class_attr"
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    obj = StringSlotObj(a=3)
+    obj.cache = "cached"
+    obj.reset()
+    assert not hasattr(obj, "cache")
+    assert obj.c == "keep_class_attr"
+    assert obj.a == 3
+
+
+def test_reset_slot_shadowed_by_readonly_property():
+    """Test reset inspects/deletes slot via declaring descriptor, not property."""
+
+    class ParentSlotObj(BaseObject):
+        __slots__ = ("state",)
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    class ChildPropObj(ParentSlotObj):
+        @property
+        def state(self):
+            return "readonly"
+
+    obj = ChildPropObj(a=7)
+    # Uninitialized parent slot + read-only child property must not raise
+    obj.reset()
+    assert obj.state == "readonly"
+    assert obj.a == 7
+
+    # Initialized parent slot must be cleared via declaring descriptor
+    ParentSlotObj.state.__set__(obj, "stored")
+    obj.reset()
+    with pytest.raises(AttributeError):
+        ParentSlotObj.state.__get__(obj, ParentSlotObj)
+    assert obj.state == "readonly"
+    assert obj.a == 7
+
+
 def test_reset_composite(fixture_reset_tester: type[ResetTester]):
     """Test reset method for correct behaviour, on a composite estimator."""
     y = fixture_reset_tester(42)
