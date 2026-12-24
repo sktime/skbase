@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # copyright: skbase developers, BSD-3-Clause License (see LICENSE file)
 # Elements of BaseObject reuse code developed in scikit-learn. These elements
 # are copyrighted by the scikit-learn developers, BSD-3-Clause License. For
@@ -58,17 +57,16 @@ import re
 import warnings
 from collections import defaultdict
 from copy import deepcopy
-from functools import lru_cache
+from functools import cache
 from inspect import isclass
-from typing import List
 
 from skbase._exceptions import NotFittedError
 from skbase.base._clone_base import _check_clone, _clone
 from skbase.base._pretty_printing._object_html_repr import _object_html_repr
 from skbase.base._tagmanager import _FlagManager
 
-__author__: List[str] = ["fkiraly", "mloning", "RNKuhns", "tpvasconcelos"]
-__all__: List[str] = ["BaseEstimator", "BaseObject"]
+__author__: list[str] = ["fkiraly", "mloning", "RNKuhns", "tpvasconcelos"]
+__all__: list[str] = ["BaseEstimator", "BaseObject"]
 
 
 class BaseObject(_FlagManager):
@@ -88,7 +86,7 @@ class BaseObject(_FlagManager):
         """Construct BaseObject."""
         self._init_flags(flag_attr_name="_tags")
         self._init_flags(flag_attr_name="_config")
-        super(BaseObject, self).__init__()
+        super().__init__()
 
     def __eq__(self, other):
         """Equality dunder. Checks equal class and parameters.
@@ -221,7 +219,7 @@ class BaseObject(_FlagManager):
         return None
 
     @classmethod
-    @lru_cache(maxsize=None)
+    @cache
     def _get_init_signature(cls):
         """Get class init signature.
 
@@ -398,9 +396,9 @@ class BaseObject(_FlagManager):
             # "key_without_dblunderscore" -> "key_without_dbl_underscore", None, None
             # "key__with__dblunderscore" -> "key", "__", "with__dblunderscore"
             key, delim, sub_key = full_key.partition("__")
-            # if key not recognized, remember for suffix matching
+            # if the prefix is not recognized, match on the full suffix
             if key not in valid_params:
-                unmatched_keys += [key]
+                unmatched_keys.append(full_key)
             # if full_key contained __, collect suffix for component set_params
             elif delim:
                 nested_params[key][sub_key] = value
@@ -1257,7 +1255,7 @@ class TagAliaserMixin:
 
     def __init__(self):
         """Construct TagAliaserMixin."""
-        super(TagAliaserMixin, self).__init__()
+        super().__init__()
 
     @classmethod
     def get_class_tags(cls):
@@ -1301,7 +1299,7 @@ class TagAliaserMixin:
             class attribute via nested inheritance. NOT overridden by dynamic
             tags set by ``set_tags`` or ``clone_tags``.
         """
-        collected_tags = super(TagAliaserMixin, cls).get_class_tags()
+        collected_tags = super().get_class_tags()
         cls._deprecate_tag_warn(collected_tags)
         collected_tags = cls._complete_dict(collected_tags)
         return collected_tags
@@ -1424,7 +1422,7 @@ class TagAliaserMixin:
             class attribute via nested inheritance and then any overrides
             and new tags from ``_tags_dynamic`` object attribute.
         """
-        collected_tags = super(TagAliaserMixin, self).get_tags()
+        collected_tags = super().get_tags()
         self._deprecate_tag_warn(collected_tags)
         collected_tags = self._complete_dict(collected_tags)
         return collected_tags
@@ -1804,7 +1802,7 @@ class BaseEstimator(BaseObject):
         fitted_params : dict with str keys
             fitted parameters, keyed by names of fitted parameter
         """
-        obj = obj if obj else self
+        obj = self if obj is None else obj
 
         # default retrieves all self attributes ending in "_"
         # and returns them with keys that have the "_" removed
