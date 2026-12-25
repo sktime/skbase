@@ -51,6 +51,7 @@ __all__ = [
     "test_set_params_with_no_param_to_set_returns_object",
     "test_clone",
     "test_clone_2",
+    "test_clone_namedtuple_params",
     "test_clone_raises_error_for_nonconforming_objects",
     "test_clone_none_and_empty_array_nan_sparse_matrix",
     "test_clone_estimator_types",
@@ -70,6 +71,7 @@ __all__ = [
 ]
 
 import inspect
+from collections import namedtuple
 from copy import deepcopy
 from typing import Any
 
@@ -939,6 +941,26 @@ def test_clone_2(fixture_class_parent_instance: Parent):
     fixture_class_parent_instance.own_attribute = "test"
     new_base_obj = fixture_class_parent_instance.clone()
     assert not hasattr(new_base_obj, "own_attribute")
+
+
+@pytest.mark.parametrize("fields", [("estimator",), ("estimator", "options")])
+def test_clone_namedtuple_params(fields):
+    """Clone estimator parameters held in named tuples without changing their fields."""
+    model = ResetTester(a=3)
+    options = {"window": [1, 2]}
+    values = (model,) if len(fields) == 1 else (model, options)
+    params_type = namedtuple("Params", fields)
+    original = ResetTester(a=params_type(*values))
+
+    cloned = original.clone().a
+
+    assert type(cloned) is params_type
+    assert cloned.estimator == model
+    assert cloned.estimator is not model
+    if len(fields) == 2:
+        assert cloned.options == options
+        assert cloned.options is not options
+        assert cloned.options["window"] is not options["window"]
 
 
 def test_clone_raises_error_for_nonconforming_objects(

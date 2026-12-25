@@ -109,7 +109,13 @@ class _CloneListTupleSet(BaseCloner):
     def _clone(self, obj):
         """Return a clone of obj."""
         _clone = self.recursive_clone
-        return type(obj)([_clone(e) for e in obj])
+        items = [_clone(e) for e in obj]
+        if isinstance(obj, tuple) and hasattr(type(obj), "_fields"):
+            make = getattr(type(obj), "_make", None)
+            if callable(make):
+                # Named tuple constructors take one argument per field.
+                return make(items)
+        return type(obj)(items)
 
 
 def _default_clone(estimator, recursive_clone):
