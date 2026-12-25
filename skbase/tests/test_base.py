@@ -801,6 +801,29 @@ def test_reset_iterator_slots_and_descriptor_edge_cases():
     assert obj.a == 4
 
 
+def test_reset_ignores_foreign_and_aliased_slot_descriptors():
+    """Test reset ignores unrelated descriptors and aliases to __ slots."""
+
+    class Foreign:
+        __slots__ = ("foreign_slot",)
+
+    class SlottedAliasObj(BaseObject):
+        __slots__ = ("__kept",)
+        foreign_ref = Foreign.foreign_slot
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    SlottedAliasObj.saved = SlottedAliasObj._SlottedAliasObj__kept
+
+    obj = SlottedAliasObj(a=9)
+    obj._SlottedAliasObj__kept = "keep_me"
+    obj.reset()
+    assert obj._SlottedAliasObj__kept == "keep_me"
+    assert obj.a == 9
+
+
 def test_reset_composite(fixture_reset_tester: type[ResetTester]):
     """Test reset method for correct behaviour, on a composite estimator."""
     y = fixture_reset_tester(42)

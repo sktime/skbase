@@ -153,7 +153,12 @@ class BaseObject(_FlagManager):
 
         for cls in type(self).__mro__:
             for attr, descriptor in cls.__dict__.items():
-                if "__" not in attr and isinstance(descriptor, MemberDescriptorType):
+                if (
+                    isinstance(descriptor, MemberDescriptorType)
+                    and descriptor.__objclass__ is cls
+                    and attr == descriptor.__name__
+                    and "__" not in descriptor.__name__
+                ):
                     try:
                         descriptor.__delete__(self)
                     except AttributeError:
