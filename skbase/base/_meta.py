@@ -540,14 +540,16 @@ class _MetaObjectMixin:
             return is_est, is_tuple
 
         # Validate dictionary elements
-        if isinstance(objs, dict) and not all(
-            isinstance(name, str) and isinstance(obj, cls_type)
-            for name, obj in objs.items()
-        ):
-            raise TypeError(msg)
+        if isinstance(objs, dict):
+            if not all(
+                isinstance(name, str) and isinstance(obj, cls_type)
+                for name, obj in objs.items()
+            ):
+                raise TypeError(msg)
+            return objs
 
         # Validate list elements
-        elif not all(any(is_obj_is_tuple(x)) for x in objs):
+        if not all(any(is_obj_is_tuple(x)) for x in objs):
             raise TypeError(msg)
 
         # Check for mixed types if not allowed
@@ -626,7 +628,9 @@ class _MetaObjectMixin:
                necessary).
         """
         if isinstance(objs, dict):
-            named_objects = [(k, v) for k, v in objs.items()]
+            named_objects = [
+                self._coerce_object_tuple(item, clone=clone) for item in objs.items()
+            ]
         else:
             # Otherwise get named object format
             named_objects = [

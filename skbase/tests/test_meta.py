@@ -262,6 +262,38 @@ def test_set_params_resets_fitted_state():
     )
 
 
+@pytest.mark.parametrize("allow_mix", [True, False])
+@pytest.mark.parametrize("clone", [True, False])
+def test_check_objects_dict(allow_mix, clone):
+    """Test that _check_objects accepts a dict of objects if allow_dict=True."""
+    steps = {"foo": ComponentDummy(1), "bar": ComponentDummy(2)}
+
+    result = MetaObjectTester()._check_objects(
+        steps, allow_dict=True, allow_mix=allow_mix, clone=clone
+    )
+
+    assert [name for name, _ in result] == ["foo", "bar"]
+    assert [obj.a for _, obj in result] == [1, 2]
+    for name, obj in result:
+        assert (obj is steps[name]) is not clone
+
+
+@pytest.mark.parametrize(
+    "steps, allow_dict",
+    [
+        ({"foo": ComponentDummy()}, False),
+        ({1: ComponentDummy()}, True),
+        ({"foo": "not an object"}, True),
+        ({}, True),
+        (["not an object"], True),
+    ],
+)
+def test_check_objects_invalid(steps, allow_dict):
+    """Test that _check_objects rejects invalid input, and dicts by default."""
+    with pytest.raises(TypeError, match="Invalid 'steps' attribute"):
+        MetaObjectTester()._check_objects(steps, allow_dict=allow_dict)
+
+
 def test_get_class_flags_preserves_mixin_tags():
     """Regression test for Issue #539.
 
