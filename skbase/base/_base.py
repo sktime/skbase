@@ -59,6 +59,7 @@ from collections import defaultdict
 from copy import deepcopy
 from functools import cache
 from inspect import isclass
+from types import MemberDescriptorType
 
 from skbase._exceptions import NotFittedError
 from skbase.base._clone_base import _check_clone, _clone
@@ -142,12 +143,26 @@ class BaseObject(_FlagManager):
         params = self.get_params(deep=False)
         config = self.get_config()
 
-        # delete all object attributes in self
-        attrs = [attr for attr in dir(self) if "__" not in attr]
-        cls_attrs = list(dir(type(self)))
-        self_attrs = set(attrs).difference(cls_attrs)
-        for attr in self_attrs:
-            delattr(self, attr)
+        # delete all object attributes in self directly from __dict__
+        if hasattr(self, "__dict__"):
+            self_attrs = [
+                attr for attr in list(self.__dict__.keys()) if "__" not in attr
+            ]
+            for attr in self_attrs:
+                del self.__dict__[attr]
+
+        for cls in type(self).__mro__:
+            for attr, descriptor in cls.__dict__.items():
+                if (
+                    isinstance(descriptor, MemberDescriptorType)
+                    and descriptor.__objclass__ is cls
+                    and attr == descriptor.__name__
+                    and "__" not in descriptor.__name__
+                ):
+                    try:
+                        descriptor.__delete__(self)
+                    except AttributeError:
+                        pass
 
         # run init with a copy of parameters self had at the start
         self.__init__(**params)

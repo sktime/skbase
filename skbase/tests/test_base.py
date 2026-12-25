@@ -684,6 +684,146 @@ def test_reset(fixture_reset_tester: type[ResetTester]):
     assert hasattr(x, "foo")
 
 
+def test_reset_shadowed_class_attribute(fixture_reset_tester: type[ResetTester]):
+    """Test that reset removes instance attributes shadowing class attributes (#624)."""
+    x = fixture_reset_tester(168)
+    x.clsvar = 999
+    assert "clsvar" in x.__dict__ and x.clsvar == 999
+
+    x.reset()
+
+    assert "clsvar" not in getattr(x, "__dict__", {})
+    assert x.clsvar == 210
+
+
+def test_reset_dict_entry_with_readonly_property():
+    """Test reset deletes __dict__ entries directly without invoking property fdel."""
+
+    class ReadOnlyPropObj(BaseObject):
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+        @property
+        def state(self):
+            return self.__dict__.get("state")
+
+    obj = ReadOnlyPropObj(a=5)
+    obj.__dict__["state"] = "dirty"
+    obj.reset()
+    assert "state" not in obj.__dict__
+    assert obj.state is None
+    assert obj.a == 5
+
+
+def test_reset_string_slots():
+    """Test reset handles string-valued __slots__ as a single slot name."""
+
+    class StringSlotObj(BaseObject):
+        __slots__ = "cache"
+        c = "keep_class_attr"
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    obj = StringSlotObj(a=3)
+    obj.cache = "cached"
+    obj.reset()
+    assert not hasattr(obj, "cache")
+    assert obj.c == "keep_class_attr"
+    assert obj.a == 3
+
+
+def test_reset_slot_shadowed_by_readonly_property():
+    """Test reset inspects/deletes slot via declaring descriptor, not property."""
+
+    class ParentSlotObj(BaseObject):
+        __slots__ = ("state",)
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    class ChildPropObj(ParentSlotObj):
+        @property
+        def state(self):
+            return "readonly"
+
+    obj = ChildPropObj(a=7)
+    # Uninitialized parent slot + read-only child property must not raise
+    obj.reset()
+    assert obj.state == "readonly"
+    assert obj.a == 7
+
+    # Initialized parent slot must be cleared via declaring descriptor
+    ParentSlotObj.state.__set__(obj, "stored")
+    obj.reset()
+    with pytest.raises(AttributeError):
+        ParentSlotObj.state.__get__(obj, ParentSlotObj)
+    assert obj.state == "readonly"
+    assert obj.a == 7
+
+
+def test_reset_iterator_slots_and_descriptor_edge_cases():
+    """Test reset discovers slots via MemberDescriptorType, not __slots__."""
+
+    class BaseIterSlotObj(BaseObject):
+        __slots__ = iter(("cache", "_priv", "__kept"))
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    class ChildInheritedSlotObj(BaseIterSlotObj):
+        __slots__ = ("child_state", "unset_slot")
+
+    obj = ChildInheritedSlotObj(a=4)
+    obj.cache = "cached"
+    obj._priv = "private"
+    obj._BaseIterSlotObj__kept = "double_underscore"
+    obj.child_state = "dirty"
+    # unset_slot intentionally left uninitialized
+
+    obj.reset()
+
+    assert not hasattr(obj, "cache")
+    assert not hasattr(obj, "_priv")
+    assert not hasattr(obj, "child_state")
+    assert not hasattr(obj, "unset_slot")
+    assert obj._BaseIterSlotObj__kept == "double_underscore"
+    assert obj.a == 4
+
+    # Repeated reset calls must remain safe and idempotent
+    obj.reset()
+    assert not hasattr(obj, "cache")
+    assert obj._BaseIterSlotObj__kept == "double_underscore"
+    assert obj.a == 4
+
+
+def test_reset_ignores_foreign_and_aliased_slot_descriptors():
+    """Test reset ignores unrelated descriptors and aliases to __ slots."""
+
+    class Foreign:
+        __slots__ = ("foreign_slot",)
+
+    class SlottedAliasObj(BaseObject):
+        __slots__ = ("__kept",)
+        foreign_ref = Foreign.foreign_slot
+
+        def __init__(self, a=1):
+            self.a = a
+            super().__init__()
+
+    SlottedAliasObj.saved = SlottedAliasObj._SlottedAliasObj__kept
+
+    obj = SlottedAliasObj(a=9)
+    obj._SlottedAliasObj__kept = "keep_me"
+    obj.reset()
+    assert obj._SlottedAliasObj__kept == "keep_me"
+    assert obj.a == 9
+
+
 def test_reset_composite(fixture_reset_tester: type[ResetTester]):
     """Test reset method for correct behaviour, on a composite estimator."""
     y = fixture_reset_tester(42)
