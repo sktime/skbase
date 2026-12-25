@@ -41,5 +41,5 @@ jobs:
           fi
 
       - name: Echo Results
-        if: steps.candp.outputs.changes_detected == 'true'
+        if: env.changes_detected == 'true'
         run: echo "changes detected and committed."
