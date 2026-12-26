@@ -262,6 +262,19 @@ def test_set_params_resets_fitted_state():
     )
 
 
+def test_set_params_unnamed_steps():
+    """Test set_params on a meta object whose steps are not (name, object) tuples."""
+    meta_obj = MetaObjectTester(steps=[ComponentDummy(42)])
+
+    meta_obj.set_params(a=3, ComponentDummy__a=5)
+    assert meta_obj.a == 3
+    assert meta_obj.steps[0].a == 5
+
+    new_component = ComponentDummy(9)
+    meta_obj.set_params(ComponentDummy=new_component)
+    assert meta_obj.steps == [new_component]
+
+
 def test_get_class_flags_preserves_mixin_tags():
     """Regression test for Issue #539.
 
