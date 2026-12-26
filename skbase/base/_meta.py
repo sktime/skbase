@@ -293,12 +293,11 @@ class _MetaObjectMixin:
         for i, obj_tpl in enumerate(new_objects):
             object_name = self._coerce_object_tuple(obj_tpl)[0]
             if object_name == name:
-                if not isinstance(obj_tpl, tuple):
-                    new_objects[i] = new_val
-                    break
-                new_tpl = list(obj_tpl)
-                new_tpl[1] = new_val
-                new_objects[i] = tuple(new_tpl)
+                if isinstance(obj_tpl, tuple):
+                    new_tpl = list(obj_tpl)
+                    new_tpl[1 if len(obj_tpl) >= 2 else 0] = new_val
+                    new_val = tuple(new_tpl)
+                new_objects[i] = new_val
                 break
         setattr(self, attr, new_objects)
 
