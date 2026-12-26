@@ -250,7 +250,7 @@ class _MetaObjectMixin:
         items = getattr(self, attr)
         names = []
         if items and isinstance(items, (list, tuple)):
-            names = list(zip(*items))[0]
+            names = [self._coerce_object_tuple(x)[0] for x in items]
         for name in list(params.keys()):
             if "__" not in name and name in names:
                 self._replace_object(attr, name, params.pop(name))
@@ -270,7 +270,8 @@ class _MetaObjectMixin:
         """Replace an object in attribute that contains named objects.
 
         Replaces the object with name ``name`` in attribute ``attr`` with ``new_val``.
-        ``getattr(self, attr)`` is assumed to contain a list of (str, object) tuples.
+        ``getattr(self, attr)`` is assumed to contain a list of (str, object) tuples
+        or objects.
 
         Directly mutates the list pointed to by ``attr``, in place.
 
@@ -290,11 +291,13 @@ class _MetaObjectMixin:
         # assumes `name` is a valid object name
         new_objects = list(getattr(self, attr))
         for i, obj_tpl in enumerate(new_objects):
-            object_name = obj_tpl[0]
+            object_name = self._coerce_object_tuple(obj_tpl)[0]
             if object_name == name:
-                new_tpl = list(obj_tpl)
-                new_tpl[1] = new_val
-                new_objects[i] = tuple(new_tpl)
+                if isinstance(obj_tpl, tuple):
+                    new_tpl = list(obj_tpl)
+                    new_tpl[1 if len(obj_tpl) >= 2 else 0] = new_val
+                    new_val = tuple(new_tpl)
+                new_objects[i] = new_val
                 break
         setattr(self, attr, new_objects)
 
