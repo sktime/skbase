@@ -52,6 +52,11 @@ __all__ = [
     "test_clone",
     "test_clone_2",
     "test_clone_raises_error_for_nonconforming_objects",
+    "test_clone_dict_subclass_params",
+    "test_clone_dict_subclass_same_value_twice",
+    "test_clone_defaultdict_factory_is_cloned",
+    "test_clone_defaultdict_factory_stays_callable",
+    "test_clone_custom_dict_subclass",
     "test_clone_none_and_empty_array_nan_sparse_matrix",
     "test_clone_estimator_types",
     "test_clone_class_rather_than_instance_raises_error",
@@ -69,6 +74,7 @@ __all__ = [
     "test_get_class_tags_diamond_inheritance",
 ]
 
+import collections
 import inspect
 from copy import deepcopy
 from typing import Any
@@ -966,6 +972,126 @@ def test_clone_raises_error_for_nonconforming_objects(
     # obj_that_modifies.set_config(**{"check_clone": True})
     # with pytest.raises(RuntimeError):
     #     obj_that_modifies.clone()
+
+
+class _LoggingDict(dict):
+    """Dict subclass with own constructor, which logs the keys that are set."""
+
+    def __init__(self, name):
+        super().__init__()
+        self.name = name
+        self.log = []
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self.log.append(key)
+
+
+class _DictFactory(dict):
+    """Factory for defaultdict, which is itself a dict."""
+
+    def __call__(self):
+        return []
+
+
+class _CountingFactory:
+    """Factory for defaultdict, which counts its calls."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def __call__(self):
+        self.calls += 1
+        return self.calls
+
+
+@pytest.mark.parametrize("nested", [False, True])
+@pytest.mark.parametrize(
+    "make",
+    [
+        dict,
+        collections.OrderedDict,
+        lambda items: collections.defaultdict(list, items),
+        lambda items: collections.Counter(dict(items)),
+    ],
+    ids=["dict", "OrderedDict", "defaultdict", "Counter"],
+)
+def test_clone_dict_subclass_params(make, nested):
+    """Test that clone retains type, keys, and order of dicts, and clones values."""
+    model = ResetTester(a=3)
+    window = [1, 2]
+    params = make([("z", model), ("a", window), ("m", 1)])
+    original = ResetTester(a={"outer": [params]} if nested else params)
+    original.set_config(check_clone=True)
+
+    cloned = original.clone().a
+    if nested:
+        cloned = cloned["outer"][0]
+
+    assert type(cloned) is type(params)
+    assert cloned is not params
+    assert list(cloned) == ["z", "a", "m"]
+    assert cloned["z"] == model
+    assert cloned["z"] is not model
+    assert cloned["a"] == window
+    assert cloned["a"] is not window
+    assert cloned["m"] == 1
+    # original is unchanged
+    assert list(params.items()) == [("z", model), ("a", window), ("m", 1)]
+    assert params["z"] is model
+
+    if isinstance(params, collections.defaultdict):
+        assert cloned.default_factory is list
+        assert cloned["new_key"] == []
+        assert "new_key" not in params
+
+
+@pytest.mark.parametrize("dict_type", [dict, collections.OrderedDict])
+def test_clone_dict_subclass_same_value_twice(dict_type):
+    """Test that an object under two keys is cloned once per key, for all dicts."""
+    model = ResetTester(a=3)
+    cloned = ResetTester(a=dict_type(x=model, y=model)).clone().a
+
+    assert type(cloned) is dict_type
+    assert cloned["x"] == cloned["y"] == model
+    assert len({id(cloned["x"]), id(cloned["y"]), id(model)}) == 3
+
+
+@pytest.mark.parametrize("factory_is_key", [False, True])
+def test_clone_defaultdict_factory_is_cloned(factory_is_key):
+    """Test that original and clone do not share a factory that has a state."""
+    factory = _CountingFactory()
+    key = factory if factory_is_key else "x"
+    params = collections.defaultdict(factory, {key: [1]})
+    cloned = ResetTester(a=params).clone().a
+
+    assert type(cloned) is collections.defaultdict
+    assert list(cloned) == [key]
+    assert cloned["new_key"] == 1
+    assert factory.calls == 0
+
+
+def test_clone_defaultdict_factory_stays_callable():
+    """Test that a factory that clone would turn into a plain dict stays callable."""
+    params = collections.defaultdict(_DictFactory(), {"x": [1]})
+    cloned = ResetTester(a=params).clone().a
+
+    assert type(cloned.default_factory) is _DictFactory
+    assert cloned.default_factory is not params.default_factory
+    assert cloned["new_key"] == []
+
+
+def test_clone_custom_dict_subclass():
+    """Test that custom dict subclasses are cloned to a plain dict, without changes."""
+    params = _LoggingDict("foo")
+    # the log is also a value, so any item set by clone would change the value
+    params["x"] = params.log
+    cloned = ResetTester(a=params).clone().a
+
+    assert type(cloned) is dict
+    assert cloned == {"x": ["x"]}
+    assert cloned["x"] is not params["x"]
+    assert params.log == ["x"]
 
 
 @pytest.mark.parametrize("clone_config", [True, False])

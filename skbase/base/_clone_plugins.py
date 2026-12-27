@@ -14,6 +14,8 @@ Each element of DEFAULT_CLONE_PLUGINS inherits from BaseCloner, with methods:
 * clone(obj) -> type(obj) - method to clone obj
 """
 
+from collections import Counter, OrderedDict, defaultdict
+from copy import deepcopy
 from functools import cache
 from inspect import isclass
 
@@ -87,7 +89,11 @@ class _CloneClass(BaseCloner):
 
 
 class _CloneDict(BaseCloner):
-    """Clone plugin for dicts. Performs recursive cloning."""
+    """Clone plugin for dicts. Performs recursive cloning.
+
+    The types OrderedDict, defaultdict, and Counter are retained.
+    Any other subclass of dict is cloned to a plain dict.
+    """
 
     def _check(self, obj):
         """Check whether the plugin applies to obj."""
@@ -96,7 +102,15 @@ class _CloneDict(BaseCloner):
     def _clone(self, obj):
         """Return a clone of obj."""
         _clone = self.recursive_clone
-        return {k: _clone(v) for k, v in obj.items()}
+        cloned = {k: _clone(v) for k, v in obj.items()}
+
+        # exact type checks, as constructors of custom subclasses are not known
+        if type(obj) is defaultdict:
+            # deepcopy, as recursive cloning could return a factory that is not callable
+            return defaultdict(deepcopy(obj.default_factory), cloned)
+        if type(obj) in (OrderedDict, Counter):
+            return type(obj)(cloned)
+        return cloned
 
 
 class _CloneListTupleSet(BaseCloner):
