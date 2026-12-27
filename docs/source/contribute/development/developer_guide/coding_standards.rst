@@ -15,25 +15,19 @@ Coding style
 Code formatting and linting
 ---------------------------
 
-``skbase`` uses a variety of tools to enforce code formatting conventions,
-including:
+The hooks in ``.pre-commit-config.yaml`` check code quality and formatting:
 
-* `black <https://black.readthedocs.io/en/stable/>`_ with configuration in
-  ``pyproject.toml``
-* `flake8 <https://flake8.pycqa.org/en/latest/>`__ with configurations in ``setup.cfg``
-* `isort <https://pycqa.github.io/isort/>`_ with configuration in ``pyproject.toml``
-* `pydocstyle <http://www.pydocstyle.org/en/stable/>`_ with configuration in
-  ``pyproject.toml``
-* `doc8 <https://github.com/PyCQA/doc8>`_ with configuration in ``pyproject.toml``
-* `bandit <https://bandit.readthedocs.io/en/latest/>`_ with configuration in
-  ``pyproject.toml``
-* ``numpydoc`` to enforce numpy `docstring standard
-  <https://numpydoc.readthedocs.io/en/latest/index.html>`_ ,
-  along with ``skbase`` specific conventions described in our
+* `Ruff <https://docs.astral.sh/ruff/>`_ runs ``ruff check`` for linting and
+  ``ruff format`` for formatting Python files, stubs, and notebooks. Its
+  configuration is in ``pyproject.toml``.
+* `pydocstyle <http://www.pydocstyle.org/en/stable/>`_ checks Python docstrings
+  using the NumPy convention configured in ``pyproject.toml``. See the
   :ref:`documentation conventions <developer_guide_documentation>`.
+* General checks for trailing whitespace, final newlines, and merge conflict
+  markers also apply to text files such as ``.rst`` documentation.
 
-These are automatically run on Pull Requests using ``skbase``'s
-:ref:`ci` workflows.
+`pre-commit.ci <https://pre-commit.ci/>`_ runs the applicable hooks on pull
+requests. See :ref:`ci` for details.
 
 Setting up local code quality checks
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -50,8 +44,8 @@ To set up pre-commit, follow ``skbase``'s
 the directory of your local clone of your forked repository and run
 :code:`pre-commit install`.
 
-Once installed, pre-commit will automatically run all ``skbase`` code quality
-checks on the files you changed whenever you make a new commit.
+Once installed, pre-commit runs the configured hooks that apply to the files
+in each commit.
 
 You can find all of ``skbase``'s pre-commit configurations in
 `.pre-commit-config.yaml
@@ -59,11 +53,9 @@ You can find all of ``skbase``'s pre-commit configurations in
 
 .. note::
 
-   To exclude a line of code from being checked by flake8, you can add a ``# noqa``
-   (no quality assurance) comment at the end of that line. However, this is
-   generally discouraged unless no other options for passing the code quality
-   checking are possible. In this case, provide a comment indicating the
-   reasoning above the line.
+   Prefer fixing a lint violation reported by Ruff. If you need to suppress
+   one, use a targeted comment such as ``# noqa: F401`` and explain the reason
+   above the line.
 
 Integrating with your local developer IDE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
