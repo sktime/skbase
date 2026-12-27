@@ -55,6 +55,7 @@ __all__ = [
     "test_clone_dict_subclass_params",
     "test_clone_dict_subclass_same_value_twice",
     "test_clone_defaultdict_factory_is_cloned",
+    "test_clone_defaultdict_factory_stays_callable",
     "test_clone_custom_dict_subclass",
     "test_clone_none_and_empty_array_nan_sparse_matrix",
     "test_clone_estimator_types",
@@ -986,6 +987,13 @@ class _LoggingDict(dict):
         self.log.append(key)
 
 
+class _DictFactory(dict):
+    """Factory for defaultdict, which is itself a dict."""
+
+    def __call__(self):
+        return []
+
+
 class _CountingFactory:
     """Factory for defaultdict, which counts its calls."""
 
@@ -1061,6 +1069,16 @@ def test_clone_defaultdict_factory_is_cloned(factory_is_key):
     assert list(cloned) == [key]
     assert cloned["new_key"] == 1
     assert factory.calls == 0
+
+
+def test_clone_defaultdict_factory_stays_callable():
+    """Test that a factory that clone would turn into a plain dict stays callable."""
+    params = collections.defaultdict(_DictFactory(), {"x": [1]})
+    cloned = ResetTester(a=params).clone().a
+
+    assert type(cloned.default_factory) is _DictFactory
+    assert cloned.default_factory is not params.default_factory
+    assert cloned["new_key"] == []
 
 
 def test_clone_custom_dict_subclass():

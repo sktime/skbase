@@ -15,6 +15,7 @@ Each element of DEFAULT_CLONE_PLUGINS inherits from BaseCloner, with methods:
 """
 
 from collections import Counter, OrderedDict, defaultdict
+from copy import deepcopy
 from functools import cache
 from inspect import isclass
 
@@ -105,7 +106,8 @@ class _CloneDict(BaseCloner):
 
         # exact type checks, as constructors of custom subclasses are not known
         if type(obj) is defaultdict:
-            return defaultdict(_clone(obj.default_factory, safe=False), cloned)
+            # deepcopy, as recursive cloning could return a factory that is not callable
+            return defaultdict(deepcopy(obj.default_factory), cloned)
         if type(obj) in (OrderedDict, Counter):
             return type(obj)(cloned)
         return cloned
