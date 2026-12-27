@@ -52,6 +52,10 @@ __all__ = [
     "test_clone",
     "test_clone_2",
     "test_clone_raises_error_for_nonconforming_objects",
+    "test_clone_dict_subclass_params",
+    "test_clone_dict_subclass_same_value_twice",
+    "test_clone_dict_subclass_attributes",
+    "test_clone_dict_subclass_fallback",
     "test_clone_none_and_empty_array_nan_sparse_matrix",
     "test_clone_estimator_types",
     "test_clone_class_rather_than_instance_raises_error",
@@ -69,6 +73,7 @@ __all__ = [
     "test_get_class_tags_diamond_inheritance",
 ]
 
+import collections
 import inspect
 from copy import deepcopy
 from typing import Any
@@ -966,6 +971,111 @@ def test_clone_raises_error_for_nonconforming_objects(
     # obj_that_modifies.set_config(**{"check_clone": True})
     # with pytest.raises(RuntimeError):
     #     obj_that_modifies.clone()
+
+
+class _DictWithAttribute(dict):
+    """Dict subclass with its own constructor and a mutable attribute."""
+
+    def __init__(self, name, **kwargs):
+        super().__init__(**kwargs)
+        self.name = name
+        self.log = []
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self.__dict__.setdefault("log", []).append(key)
+
+
+class _ReadOnlyDict(dict):
+    """Dict subclass that cannot be changed after construction."""
+
+    def __setitem__(self, key, value):
+        raise TypeError("read-only")
+
+
+class _SelfCopyDict(dict):
+    """Dict subclass that returns itself when copied."""
+
+    def __deepcopy__(self, memo):
+        return self
+
+
+@pytest.mark.parametrize("nested", [False, True])
+@pytest.mark.parametrize(
+    "make",
+    [
+        dict,
+        collections.OrderedDict,
+        lambda items: collections.defaultdict(list, items),
+        lambda items: collections.Counter(dict(items)),
+    ],
+    ids=["dict", "OrderedDict", "defaultdict", "Counter"],
+)
+def test_clone_dict_subclass_params(make, nested):
+    """Test that clone retains type, keys, and order of dicts, and clones values."""
+    model = ResetTester(a=3)
+    window = [1, 2]
+    params = make([("z", model), ("a", window), ("m", 1)])
+    original = ResetTester(a={"outer": [params]} if nested else params)
+    original.set_config(check_clone=True)
+
+    cloned = original.clone().a
+    if nested:
+        cloned = cloned["outer"][0]
+
+    assert type(cloned) is type(params)
+    assert cloned is not params
+    assert list(cloned) == ["z", "a", "m"]
+    assert cloned["z"] == model
+    assert cloned["z"] is not model
+    assert cloned["a"] == window
+    assert cloned["a"] is not window
+    assert cloned["m"] == 1
+    # original is unchanged
+    assert list(params.items()) == [("z", model), ("a", window), ("m", 1)]
+    assert params["z"] is model
+
+    if isinstance(params, collections.defaultdict):
+        assert cloned.default_factory is list
+        assert cloned["new_key"] == []
+        assert "new_key" not in params
+
+
+@pytest.mark.parametrize("dict_type", [dict, collections.OrderedDict])
+def test_clone_dict_subclass_same_value_twice(dict_type):
+    """Test that an object under two keys is cloned once per key, for all dicts."""
+    model = ResetTester(a=3)
+    cloned = ResetTester(a=dict_type(x=model, y=model)).clone().a
+
+    assert type(cloned) is dict_type
+    assert cloned["x"] == cloned["y"] == model
+    assert len({id(cloned["x"]), id(cloned["y"]), id(model)}) == 3
+
+
+def test_clone_dict_subclass_attributes():
+    """Test that clone retains attributes of dict subclasses, without sharing them."""
+    params = _DictWithAttribute("foo", x=[1])
+    cloned = ResetTester(a=params).clone().a
+
+    assert type(cloned) is _DictWithAttribute
+    assert cloned == {"x": [1]}
+    assert cloned["x"] is not params["x"]
+    assert cloned.name == "foo"
+    assert cloned.log is not params.log
+    assert params.log == []
+
+
+@pytest.mark.parametrize("dict_type", [_ReadOnlyDict, _SelfCopyDict])
+def test_clone_dict_subclass_fallback(dict_type):
+    """Test that dict subclasses that cannot be copied are cloned to a plain dict."""
+    value = [1]
+    params = dict_type(x=value)
+    cloned = ResetTester(a=params).clone().a
+
+    assert type(cloned) is dict
+    assert cloned == {"x": [1]}
+    assert cloned["x"] is not value
+    assert params["x"] is value
 
 
 @pytest.mark.parametrize("clone_config", [True, False])
