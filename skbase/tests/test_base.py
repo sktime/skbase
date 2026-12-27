@@ -54,8 +54,8 @@ __all__ = [
     "test_clone_raises_error_for_nonconforming_objects",
     "test_clone_dict_subclass_params",
     "test_clone_dict_subclass_same_value_twice",
-    "test_clone_dict_subclass_attributes",
-    "test_clone_dict_subclass_fallback",
+    "test_clone_defaultdict_factory_is_cloned",
+    "test_clone_custom_dict_subclass",
     "test_clone_none_and_empty_array_nan_sparse_matrix",
     "test_clone_estimator_types",
     "test_clone_class_rather_than_instance_raises_error",
@@ -973,31 +973,28 @@ def test_clone_raises_error_for_nonconforming_objects(
     #     obj_that_modifies.clone()
 
 
-class _DictWithAttribute(dict):
-    """Dict subclass with its own constructor and a mutable attribute."""
+class _LoggingDict(dict):
+    """Dict subclass with own constructor, which logs the keys that are set."""
 
-    def __init__(self, name, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self, name):
+        super().__init__()
         self.name = name
         self.log = []
 
     def __setitem__(self, key, value):
         super().__setitem__(key, value)
-        self.__dict__.setdefault("log", []).append(key)
+        self.log.append(key)
 
 
-class _ReadOnlyDict(dict):
-    """Dict subclass that cannot be changed after construction."""
+class _CountingFactory:
+    """Factory for defaultdict, which counts its calls."""
 
-    def __setitem__(self, key, value):
-        raise TypeError("read-only")
+    def __init__(self):
+        self.calls = 0
 
-
-class _SelfCopyDict(dict):
-    """Dict subclass that returns itself when copied."""
-
-    def __deepcopy__(self, memo):
-        return self
+    def __call__(self):
+        self.calls += 1
+        return self.calls
 
 
 @pytest.mark.parametrize("nested", [False, True])
@@ -1052,30 +1049,31 @@ def test_clone_dict_subclass_same_value_twice(dict_type):
     assert len({id(cloned["x"]), id(cloned["y"]), id(model)}) == 3
 
 
-def test_clone_dict_subclass_attributes():
-    """Test that clone retains attributes of dict subclasses, without sharing them."""
-    params = _DictWithAttribute("foo", x=[1])
+@pytest.mark.parametrize("factory_is_key", [False, True])
+def test_clone_defaultdict_factory_is_cloned(factory_is_key):
+    """Test that original and clone do not share a factory that has a state."""
+    factory = _CountingFactory()
+    key = factory if factory_is_key else "x"
+    params = collections.defaultdict(factory, {key: [1]})
     cloned = ResetTester(a=params).clone().a
 
-    assert type(cloned) is _DictWithAttribute
-    assert cloned == {"x": [1]}
-    assert cloned["x"] is not params["x"]
-    assert cloned.name == "foo"
-    assert cloned.log is not params.log
-    assert params.log == []
+    assert type(cloned) is collections.defaultdict
+    assert list(cloned) == [key]
+    assert cloned["new_key"] == 1
+    assert factory.calls == 0
 
 
-@pytest.mark.parametrize("dict_type", [_ReadOnlyDict, _SelfCopyDict])
-def test_clone_dict_subclass_fallback(dict_type):
-    """Test that dict subclasses that cannot be copied are cloned to a plain dict."""
-    value = [1]
-    params = dict_type(x=value)
+def test_clone_custom_dict_subclass():
+    """Test that custom dict subclasses are cloned to a plain dict, without changes."""
+    params = _LoggingDict("foo")
+    # the log is also a value, so any item set by clone would change the value
+    params["x"] = params.log
     cloned = ResetTester(a=params).clone().a
 
     assert type(cloned) is dict
-    assert cloned == {"x": [1]}
-    assert cloned["x"] is not value
-    assert params["x"] is value
+    assert cloned == {"x": ["x"]}
+    assert cloned["x"] is not params["x"]
+    assert params.log == ["x"]
 
 
 @pytest.mark.parametrize("clone_config", [True, False])

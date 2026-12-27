@@ -14,7 +14,7 @@ Each element of DEFAULT_CLONE_PLUGINS inherits from BaseCloner, with methods:
 * clone(obj) -> type(obj) - method to clone obj
 """
 
-from copy import deepcopy
+from collections import Counter, OrderedDict, defaultdict
 from functools import cache
 from inspect import isclass
 
@@ -90,8 +90,8 @@ class _CloneClass(BaseCloner):
 class _CloneDict(BaseCloner):
     """Clone plugin for dicts. Performs recursive cloning.
 
-    Subclasses of dict retain their type, e.g., OrderedDict, defaultdict, Counter.
-    Subclasses that cannot be copied with the cloned values are cloned to a plain dict.
+    The types OrderedDict, defaultdict, and Counter are retained.
+    Any other subclass of dict is cloned to a plain dict.
     """
 
     def _check(self, obj):
@@ -101,33 +101,14 @@ class _CloneDict(BaseCloner):
     def _clone(self, obj):
         """Return a clone of obj."""
         _clone = self.recursive_clone
-        items = list(obj.items())
-        cloned = {k: _clone(v) for k, v in items}
-        if type(obj) is dict:
-            return cloned
+        cloned = {k: _clone(v) for k, v in obj.items()}
 
-        # dict subclasses, e.g., OrderedDict, defaultdict: retain the type if possible
-        # the memo makes deepcopy use the cloned values, and leave the keys as they are
-        memo = {id(v): cloned[k] for k, v in items}
-        memo.update({id(k): k for k, _ in items})
-        try:
-            new = deepcopy(obj, memo)
-            if new is obj or type(new) is not type(obj):
-                return cloned
-            # an object that occurs under multiple keys is cloned once per key
-            for k, v in cloned.items():
-                if new.get(k) is not v:
-                    new[k] = v
-            new_items = list(new.items())
-        except Exception:
-            return cloned
-
-        # if the subclass does not reproduce the items, fall back to a plain dict
-        same_items = len(new_items) == len(cloned) and all(
-            k1 is k2 and v1 is v2
-            for (k1, v1), (k2, v2) in zip(new_items, cloned.items(), strict=True)
-        )
-        return new if same_items else cloned
+        # exact type checks, as constructors of custom subclasses are not known
+        if type(obj) is defaultdict:
+            return defaultdict(_clone(obj.default_factory, safe=False), cloned)
+        if type(obj) in (OrderedDict, Counter):
+            return type(obj)(cloned)
+        return cloned
 
 
 class _CloneListTupleSet(BaseCloner):
@@ -222,6 +203,8 @@ class _CloneCatchAll(BaseCloner):
 
     def _clone(self, obj):
         """Return a clone of obj."""
+        from copy import deepcopy
+
         if not self.safe:
             return deepcopy(obj)
         else:
