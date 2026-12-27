@@ -41,6 +41,7 @@ def deep_equals(x, y, return_msg=False, plugins=None):
     Important note:
         this function will return "not equal" if types of x,y are different
         for instant, bool and numpy.bool are *not* considered equal
+        NaN and NaT scalars are considered equal if they have the same type
 
     Parameters
     ----------
@@ -120,7 +121,9 @@ def _is_npnan(x):
     if numpy_available:
         import numpy as np
 
-        return isinstance(x, float) and np.isnan(x)
+        nan_types = (float, complex, np.inexact, np.datetime64, np.timedelta64)
+        # np.isnan is also True for NaT, and for complex with NaN in either part
+        return isinstance(x, nan_types) and bool(np.isnan(x))
 
     else:
         return False
@@ -492,6 +495,7 @@ def deep_equals_custom(x, y, return_msg=False, plugins=None):
     Important note:
         this function will return "not equal" if types of x,y are different
         for instant, bool and numpy.bool are *not* considered equal
+        NaN and NaT scalars are considered equal if they have the same type
 
     Parameters
     ----------
@@ -540,7 +544,7 @@ def deep_equals_custom(x, y, return_msg=False, plugins=None):
         dec = deep_equals_curried
         return ret(*_dict_equals(x, y, return_msg=True, deep_equals=dec))
     elif _is_npnan(x):
-        return ret(_is_npnan(y), f"type(x)={type(x)} != type(y)={type(y)}")
+        return ret(_is_npnan(y), f" !=, {x} != {y}")
     elif isclass(x):
         return ret(x == y, f".class, x={x.__name__} != y={y.__name__}")
 

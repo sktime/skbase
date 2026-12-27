@@ -177,6 +177,104 @@ def test_deep_equals_numpy_object_array_equal(shape):
     assert deep_equals(x, y, return_msg=True) == (True, "")
 
 
+# type name, arguments for a missing value, arguments for a value that is not missing
+NAN_SCALARS = [
+    ("float64", ("nan",), (1,)),
+    ("float16", ("nan",), (1,)),
+    ("float32", ("nan",), (1,)),
+    ("longdouble", ("nan",), (1,)),
+    ("complex64", (complex("nan"),), (1,)),
+    ("complex128", (complex(1, float("nan")),), (1,)),
+    ("clongdouble", (complex(float("nan"), 1),), (1,)),
+    ("datetime64", ("NaT",), ("2020-01-01",)),
+    ("datetime64", ("NaT", "ns"), ("2020-01-01", "ns")),
+    ("timedelta64", ("NaT", "D"), (1, "D")),
+    ("timedelta64", ("NaT", "s"), (1, "s")),
+]
+
+
+def _in_object_array(x):
+    """Return 1D object array with a single element x."""
+    import numpy as np
+
+    res = np.empty(1, dtype=object)
+    res[0] = x
+    return res
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
+@pytest.mark.parametrize(
+    "wrap,loc",
+    [
+        (lambda x: x, ""),
+        (lambda x: [x], "[0]"),
+        (lambda x: {"a": x}, "[a]"),
+        (_in_object_array, "[0]"),
+    ],
+    ids=["scalar", "list", "dict", "object_array"],
+)
+@pytest.mark.parametrize("name,nan_args,other_args", NAN_SCALARS)
+def test_deep_equals_nan_scalars(name, nan_args, other_args, wrap, loc):
+    """NaN and NaT scalars equal each other, but no other value of the same type."""
+    import numpy as np
+
+    scalar_type = getattr(np, name)
+    nan1, nan2 = scalar_type(*nan_args), scalar_type(*nan_args)
+    other = scalar_type(*other_args)
+    # identical objects are always equal, so the test needs different objects
+    assert nan1 is not nan2
+
+    assert deep_equals(wrap(nan1), wrap(nan2)) is True
+    assert deep_equals(wrap(nan1), wrap(nan2), return_msg=True) == (True, "")
+
+    for x, y in [(nan1, other), (other, nan1)]:
+        assert deep_equals(wrap(x), wrap(y)) is False
+        _, msg = deep_equals(wrap(x), wrap(y), return_msg=True)
+        assert msg == f"{loc} !=, {x} != {y}"
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
+def test_deep_equals_nan_scalars_different_type():
+    """NaN and NaT scalars of different types are not equal."""
+    import numpy as np
+
+    values = [getattr(np, name)(*args) for name, args, _ in NAN_SCALARS]
+    values += [float("nan"), complex("nan"), None]
+    if _check_soft_dependencies("pandas", severity="none"):
+        import pandas as pd
+
+        values += [pd.NaT, pd.NA]
+
+    for x in values:
+        for y in values:
+            # only the type is compared, so the unit of NaT does not matter
+            assert deep_equals(x, y) is (type(x) is type(y))
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("numpy", severity="none"),
+    reason="numpy not available",
+)
+@pytest.mark.parametrize("name", ["complex64", "complex128"])
+def test_deep_equals_complex_nan_like_array(name):
+    """Complex scalars with NaN in either part compare like arrays of them."""
+    import numpy as np
+
+    nan = float("nan")
+    parts = [(nan, nan), (nan, 1), (nan, 2), (1, nan), (2, nan), (1, 2), (2, 1)]
+    values = [getattr(np, name)(complex(*p)) for p in parts]
+
+    for x in values:
+        for y in values:
+            assert deep_equals(x, y) is deep_equals(np.array([x]), np.array([y]))
+
+
 # Add JAX examples
 if _check_soft_dependencies("jax", severity="none"):
     import jax.numpy as jnp
