@@ -172,6 +172,35 @@ def test_metaestimator_composite(long_steps):
     assert meta_est.get_params()["bar__b"] == "something else"
 
 
+def test_set_params_unnamed_steps():
+    """Test set_params on a meta object whose steps are not (name, object) tuples."""
+    meta_obj = MetaObjectTester(steps=[ComponentDummy(42)])
+
+    meta_obj.set_params(a=3, ComponentDummy__a=5)
+    assert meta_obj.a == 3
+    assert meta_obj.steps[0].a == 5
+
+    new_component = ComponentDummy(9)
+    meta_obj.set_params(ComponentDummy=new_component)
+    assert meta_obj.steps == [new_component]
+
+    meta_obj = MetaObjectTester(steps=[(ComponentDummy(42),)])
+    meta_obj.set_params(ComponentDummy=new_component)
+    assert meta_obj.steps == [(new_component,)]
+
+    # replacing several steps in one call does not depend on already replaced ones
+    base, component = BaseObject(), ComponentDummy(1)
+    meta_obj = MetaObjectTester(steps=[component, base])
+    meta_obj.set_params(ComponentDummy=base, BaseObject=component)
+    assert meta_obj.steps[0] is base
+    assert meta_obj.steps[1] is component
+
+    # steps of the same class share a name, get_params/set_params must round trip
+    meta_obj = MetaObjectTester(steps=[ComponentDummy(1), ComponentDummy(2)])
+    meta_obj.set_params(**meta_obj.get_params())
+    assert [step.a for step in meta_obj.steps] == [1, 2]
+
+
 def test_check_objects_attr_name_auto_detection():
     """Test that _check_objects auto-detects attr_name from tag."""
 

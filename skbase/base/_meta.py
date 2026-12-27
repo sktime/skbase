@@ -248,12 +248,15 @@ class _MetaObjectMixin:
             params_handled_locally = True
         # 2. Step replacement
         items = getattr(self, attr)
-        names = []
+        # if names are not unique, the last one is used, same as in get_params
+        positions = {}
         if items and isinstance(items, (list, tuple)):
-            names = list(zip(*items))[0]
+            positions = {
+                self._coerce_object_tuple(x)[0]: i for i, x in enumerate(items)
+            }
         for name in list(params.keys()):
-            if "__" not in name and name in names:
-                self._replace_object(attr, name, params.pop(name))
+            if "__" not in name and name in positions:
+                self._replace_object(attr, positions[name], params.pop(name))
                 params_handled_locally = True
         # 3. Step parameters and other initialisation arguments
         super().set_params(**params)  # type: ignore
@@ -266,11 +269,12 @@ class _MetaObjectMixin:
 
         return self
 
-    def _replace_object(self, attr, name, new_val) -> None:
+    def _replace_object(self, attr, position, new_val) -> None:
         """Replace an object in attribute that contains named objects.
 
-        Replaces the object with name ``name`` in attribute ``attr`` with ``new_val``.
-        ``getattr(self, attr)`` is assumed to contain a list of (str, object) tuples.
+        Replaces the object at index ``position`` in ``attr`` with ``new_val``.
+        ``getattr(self, attr)`` is assumed to contain a list of (str, object) tuples
+        or objects.
 
         Directly mutates the list pointed to by ``attr``, in place.
 
@@ -278,8 +282,8 @@ class _MetaObjectMixin:
         ----------
         attr : str
             Name of parameter whose values should contain named objects.
-        name : str
-            Name of object to replace.
+        position : int
+            Index of object to replace.
         new_val : Any
             New value to replace object with.
 
@@ -287,15 +291,13 @@ class _MetaObjectMixin:
         -------
         None
         """
-        # assumes `name` is a valid object name
         new_objects = list(getattr(self, attr))
-        for i, obj_tpl in enumerate(new_objects):
-            object_name = obj_tpl[0]
-            if object_name == name:
-                new_tpl = list(obj_tpl)
-                new_tpl[1] = new_val
-                new_objects[i] = tuple(new_tpl)
-                break
+        obj_tpl = new_objects[position]
+        if isinstance(obj_tpl, tuple):
+            new_tpl = list(obj_tpl)
+            new_tpl[1 if len(obj_tpl) >= 2 else 0] = new_val
+            new_val = tuple(new_tpl)
+        new_objects[position] = new_val
         setattr(self, attr, new_objects)
 
     def _check_names(self, names, make_unique=True):
