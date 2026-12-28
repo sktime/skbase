@@ -222,7 +222,7 @@ def _filter_by_tags(obj, tag_filter=None, as_dataframe=True):
     cond_sat = True
 
     for key, search_value in tag_filter.items():
-        if not isinstance(search_value, list):
+        if not isinstance(search_value, (list, tuple, set)):
             search_value = [search_value]
 
         # split search_value into strings/other and re.Pattern
@@ -230,7 +230,7 @@ def _filter_by_tags(obj, tag_filter=None, as_dataframe=True):
         search_str = [s for s in search_value if not isinstance(s, re.Pattern)]
 
         tag_value = obj.get_class_tag(key)
-        if not isinstance(tag_value, list):
+        if not isinstance(tag_value, (list, tuple, set)):
             tag_value = [tag_value]
 
         # search value matches tag value iff

@@ -201,6 +201,16 @@
         "bug",
         "code"
       ]
+    },
+    {
+      "login": "aaronanish-t",
+      "name": "Aaron Anish Thadathil",
+      "avatar_url": "https://avatars.githubusercontent.com/u/217176403?v=4",
+      "profile": "https://github.com/aaronanish-t",
+      "contributions": [
+        "bug",
+        "code"
+      ]
     }
   ],
   "projectName": "skbase",

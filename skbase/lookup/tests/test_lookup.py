@@ -410,6 +410,28 @@ def test_filter_by_tags():
         assert _filter_by_tags(Parent, {7: 11})
 
 
+@pytest.mark.parametrize("iterable_type", [list, tuple, set])
+def test_filter_by_tags_iterable_values(iterable_type):
+    """Test _filter_by_tags matches any element of iterable search and tag values."""
+
+    class ClassWithIterableTag(BaseObject):
+        _tags = {"kind": "dog", "sizes": iterable_type(["small", "big"])}
+
+    # iterable search value, scalar tag value
+    assert _filter_by_tags(
+        ClassWithIterableTag, {"kind": iterable_type(["dog", "cat"])}
+    )
+    assert not _filter_by_tags(ClassWithIterableTag, {"kind": iterable_type(["cat"])})
+
+    # scalar search value, iterable tag value
+    assert _filter_by_tags(ClassWithIterableTag, {"sizes": "small"})
+    assert not _filter_by_tags(ClassWithIterableTag, {"sizes": "medium"})
+
+    # both iterable
+    sizes = iterable_type(["small", "big"])
+    assert _filter_by_tags(ClassWithIterableTag, {"sizes": sizes})
+
+
 def test_filter_by_tags_unhashable_tag_value():
     """Test _filter_by_tags does not fail if a tag value contains unhashable items.
 
