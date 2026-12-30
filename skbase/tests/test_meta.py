@@ -157,6 +157,11 @@ def test_metaestimator_default_fitted_steps():
     assert params["model"] is step
     assert params["model__mean"] == 42
 
+    shallow = meta_est.get_fitted_params(deep=False)
+    assert shallow["steps"] is meta_est.steps_
+    assert "model" not in shallow
+    assert "model__mean" not in shallow
+
 
 def test_metaestimator_inherited_fitted_steps():
     """Use the fitted steps tag inherited from the estimator base class."""
@@ -175,6 +180,7 @@ def test_metaestimator_inherited_fitted_steps():
     meta_est._is_fitted = True
 
     assert meta_est.get_fitted_params()["model__mean"] == 42
+    assert "model__mean" not in meta_est.get_fitted_params(deep=False)
 
 
 @pytest.mark.parametrize("long_steps", [True, False])

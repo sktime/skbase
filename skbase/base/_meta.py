@@ -123,21 +123,8 @@ class _MetaObjectMixin:
         named_object_attr = self.get_tag("named_object_parameters")  # type: ignore
         return self._set_params(named_object_attr, **kwargs)
 
-    def _get_fitted_params(self):
-        """Get fitted parameters.
-
-        Method implements logic to retrieve fitted parameters. It is called from
-        get_fitted_params.
-
-        Returns
-        -------
-        dict[str, Any]
-            Fitted parameters where keys represent the parameters name (with
-            trailing "_" removed) and the corresponding value is the value of
-            the parameter learned during fit.
-        """
-        fitted_params = self._get_fitted_params_default()
-
+    def _get_fitted_params_deep(self, fitted_params):
+        """Include fitted parameters from named steps only for deep lookups."""
         fitted_named_object_attr = self.get_tag(  # type: ignore
             "fitted_named_object_parameters",
             tag_value_default="steps_",
@@ -150,7 +137,7 @@ class _MetaObjectMixin:
 
         fitted_params.update(named_objects_fitted_params)
 
-        return fitted_params
+        return super()._get_fitted_params_deep(fitted_params)
 
     def _get_params(self, attr, deep=True, fitted=False):
         """Logic for getting parameters on meta objects/estimators.
@@ -187,16 +174,14 @@ class _MetaObjectMixin:
         """
         # Set variables that let us use same code for retrieving params or fitted params
         if fitted:
-            method_shallow = "_get_fitted_params"
+            # Direct fitted parameters have already been collected.
+            out = {}
             method_public = "get_fitted_params"
             deepkw = {}
         else:
-            method_shallow = "get_params"
+            out = super().get_params(deep=deep)
             method_public = "get_params"
             deepkw = {"deep": deep}
-
-        # Get the direct params/fitted params
-        out = getattr(super(), method_shallow)(**deepkw)
 
         if deep and hasattr(self, attr):
             named_objects = getattr(self, attr)
