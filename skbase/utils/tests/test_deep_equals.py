@@ -115,20 +115,32 @@ def test_deep_equals_dataframe_duplicate_columns(multiindex, values, difference_
         if multiindex
         else ["value", "value"]
     )
-    x = pd.DataFrame([values], columns=columns)
+    # pandas 3 infers strings as str, which bypasses object-column recursion.
+    second_dtype = "object" if isinstance(values[1], str) else "int64"
+    x = pd.concat(
+        [
+            pd.Series([values[0]], dtype="object"),
+            pd.Series([values[1]], dtype=second_dtype),
+        ],
+        axis=1,
+    )
+    x.columns = columns
+    assert x.dtypes.astype(str).tolist() == ["object", second_dtype]
     y = x.copy(deep=True)
     if difference_index is not None:
         value = y.iloc[0, difference_index]
         y.iloc[0, difference_index] = "changed" if isinstance(value, str) else value + 1
 
     expected = difference_index is None
-    assert deep_equals(x, y) is expected
-    is_equal, msg = deep_equals(x, y, return_msg=True)
-    assert is_equal is expected
-    if expected:
-        assert msg == ""
-    else:
-        assert msg.startswith("[")
+    assert y.dtypes.equals(x.dtypes)
+    for left, right in [(x, y), (y, x)]:
+        assert deep_equals(left, right) is expected
+        is_equal, msg = deep_equals(left, right, return_msg=True)
+        assert is_equal is expected
+        if expected:
+            assert msg == ""
+        else:
+            assert msg.startswith(f"[{columns[difference_index]!r}]")
 
 
 @pytest.mark.parametrize("fixture1,fixture2", DIFFERENT_PAIRS)
