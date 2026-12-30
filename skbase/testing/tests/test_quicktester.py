@@ -1,15 +1,13 @@
-# -*- coding: utf-8 -*-
 """Regression tests for QuickTester input checks and output muting."""
 
 import sys
-from typing import List
 
 import pytest
 
 from skbase.testing import BaseFixtureGenerator, QuickTester
 from skbase.tests.conftest import Parent
 
-__author__: List[str] = ["yash-sangwan"]
+__author__: list[str] = ["yash-sangwan"]
 
 
 class _NoisyTester(BaseFixtureGenerator, QuickTester):
