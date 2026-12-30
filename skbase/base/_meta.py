@@ -249,7 +249,9 @@ class _MetaObjectMixin:
         # 2. Step replacement
         items = getattr(self, attr)
         names = []
-        if items and isinstance(items, (list, tuple)):
+        if isinstance(items, dict):
+            names = list(items)
+        elif items and isinstance(items, (list, tuple)):
             names = list(zip(*items))[0]
         for name in list(params.keys()):
             if "__" not in name and name in names:
@@ -270,9 +272,10 @@ class _MetaObjectMixin:
         """Replace an object in attribute that contains named objects.
 
         Replaces the object with name ``name`` in attribute ``attr`` with ``new_val``.
-        ``getattr(self, attr)`` is assumed to contain a list of (str, object) tuples.
+        ``getattr(self, attr)`` is assumed to contain a list of (str, object) tuples
+        or a dict[str, object].
 
-        Directly mutates the list pointed to by ``attr``, in place.
+        Sets ``attr`` to a new list or dict, the original one is not mutated.
 
         Parameters
         ----------
@@ -288,7 +291,14 @@ class _MetaObjectMixin:
         None
         """
         # assumes `name` is a valid object name
-        new_objects = list(getattr(self, attr))
+        objects = getattr(self, attr)
+        if isinstance(objects, dict):
+            new_objects = objects.copy()
+            new_objects[name] = new_val
+            setattr(self, attr, new_objects)
+            return
+
+        new_objects = list(objects)
         for i, obj_tpl in enumerate(new_objects):
             object_name = obj_tpl[0]
             if object_name == name:

@@ -172,6 +172,31 @@ def test_metaestimator_composite(long_steps):
     assert meta_est.get_params()["bar__b"] == "something else"
 
 
+@pytest.mark.parametrize("meta_class", [MetaObjectTester, MetaEstimatorTester])
+def test_set_params_replaces_dict_steps(meta_class):
+    """Test that set_params replaces components when steps are a dict."""
+    foo, bar, new_foo = ComponentDummy(1), ComponentDummy(2), ComponentDummy(3)
+    steps = {"foo": foo, "bar": bar}
+    meta_obj = meta_class(steps=steps)
+
+    meta_obj.set_params(foo=new_foo)
+    assert meta_obj.get_params()["foo"] is new_foo
+    assert list(meta_obj.steps) == ["foo", "bar"]
+    assert meta_obj.steps["bar"] is bar
+    # the dict passed by the user is not changed
+    assert steps == {"foo": foo, "bar": bar}
+
+    # parameters of a component are set on the new component
+    meta_obj.set_params(a=5, bar=ComponentDummy(4), bar__b="new")
+    assert meta_obj.a == 5
+    assert (meta_obj.steps["bar"].a, meta_obj.steps["bar"].b) == (4, "new")
+    assert bar.b == "something"
+
+    # steps are set before their components are replaced
+    meta_obj.set_params(steps={"baz": foo}, baz=new_foo)
+    assert meta_obj.steps == {"baz": new_foo}
+
+
 def test_check_objects_attr_name_auto_detection():
     """Test that _check_objects auto-detects attr_name from tag."""
 
