@@ -183,26 +183,52 @@ def test_deep_equals_numpy_object_array_equal(shape):
     reason="pandas not available",
 )
 @pytest.mark.parametrize("index_dtype", ["int32", "int64", "float64"])
-@pytest.mark.parametrize("values", [[1, 2], ["a", "b"]])
-def test_deep_equals_dataframe_multiindex_dtypes(index_dtype, values):
+@pytest.mark.parametrize("level", [0, 1])
+@pytest.mark.parametrize("value_dtype", ["int64", "object"])
+def test_deep_equals_dataframe_multiindex_dtypes(index_dtype, level, value_dtype):
     """Compare MultiIndex level dtypes independently of DataFrame column dtypes."""
     import pandas as pd
 
-    x_index = pd.MultiIndex.from_arrays([pd.Index([1, 2], dtype="int64"), ["a", "b"]])
-    y_index = pd.MultiIndex.from_arrays(
-        [pd.Index([1, 2], dtype=index_dtype), ["a", "b"]]
-    )
-    x = pd.DataFrame({"value": values}, index=x_index)
-    y = pd.DataFrame({"value": values}, index=y_index)
-    expected = index_dtype == "int64"
+    arrays = [pd.Index([1, 2], dtype="int64"), pd.Index([3, 4], dtype="int64")]
+    x_index = pd.MultiIndex.from_arrays(arrays)
+    arrays[level] = arrays[level].astype(index_dtype)
+    y_index = pd.MultiIndex.from_arrays(arrays)
+    x = pd.DataFrame({"value": [1, 2]}, index=x_index, dtype=value_dtype)
+    y = pd.DataFrame({"value": [1, 2]}, index=y_index, dtype=value_dtype)
+    # pandas 1.x coerces int32 indexes to int64; compare the actual level dtypes.
+    expected = x_index.levels[level].dtype == y_index.levels[level].dtype
 
-    assert deep_equals(x, y) is expected
-    is_equal, msg = deep_equals(x, y, return_msg=True)
-    assert is_equal is expected
-    if expected:
-        assert msg == ""
-    else:
-        assert msg.startswith(".index.dtypes")
+    assert x.index.equals(y.index)
+    for left, right in [(x, y), (y, x)]:
+        assert deep_equals(left, right) is expected
+        is_equal, msg = deep_equals(left, right, return_msg=True)
+        assert is_equal is expected
+        if expected:
+            assert msg == ""
+        else:
+            assert msg.startswith(".index.dtypes")
+
+
+@pytest.mark.skipif(
+    not _check_soft_dependencies("pandas", severity="none"),
+    reason="pandas not available",
+)
+@pytest.mark.parametrize("value_dtype", ["int64", "object"])
+@pytest.mark.parametrize(
+    "names", [["other", "label"], ["other", "kind"], [None, None], ["same", "same"]]
+)
+def test_deep_equals_dataframe_multiindex_names(names, value_dtype):
+    """Renaming MultiIndex levels must not introduce a dtype mismatch."""
+    import pandas as pd
+
+    index = pd.MultiIndex.from_arrays([[1, 2], [3, 4]], names=["id", "label"])
+    x = pd.DataFrame({"value": [1, 2]}, index=index, dtype=value_dtype)
+    y = x.rename_axis(names)
+
+    assert x.index.equals(y.index)
+    for left, right in [(x, y), (y, x)]:
+        assert deep_equals(left, right) is True
+        assert deep_equals(left, right, return_msg=True) == (True, "")
 
 
 # Add JAX examples
