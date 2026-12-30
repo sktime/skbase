@@ -228,10 +228,11 @@ def _pandas_equals(x, y, return_msg=False, deep_equals=None):
                     [xix.dtype, yix.dtype],
                 )
         if hasattr(xix, "dtypes") and hasattr(yix, "dtypes"):
-            if not x.dtypes.equals(y.dtypes):
+            # Compare dtype values only: the Series index contains level names.
+            if list(xix.dtypes) != list(yix.dtypes):
                 return ret(
                     False,
-                    ".index.dtypes, x.dtypes = {} != y.index.dtypes = {}",
+                    ".index.dtypes, x.index.dtypes = {} != y.index.dtypes = {}",
                     [xix.dtypes, yix.dtypes],
                 )
         ix_eq = xix.equals(yix)
