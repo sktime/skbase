@@ -98,6 +98,50 @@ DIFFERENT_PAIRS = [
 ]
 
 
+@pytest.mark.skipif(
+    not _check_soft_dependencies("pandas", severity="none"),
+    reason="pandas not available",
+)
+@pytest.mark.parametrize("multiindex", [False, True])
+@pytest.mark.parametrize("values", [["a", "b"], ["a", 1]])
+@pytest.mark.parametrize("difference_index", [None, 0, 1])
+def test_deep_equals_dataframe_duplicate_columns(multiindex, values, difference_index):
+    """Compare duplicate object columns by position without recursive DataFrames."""
+    import pandas as pd
+
+    columns = (
+        pd.MultiIndex.from_tuples([("value", "x"), ("value", "x")])
+        if multiindex
+        else ["value", "value"]
+    )
+    # pandas 3 infers strings as str, which bypasses object-column recursion.
+    second_dtype = "object" if isinstance(values[1], str) else "int64"
+    x = pd.concat(
+        [
+            pd.Series([values[0]], dtype="object"),
+            pd.Series([values[1]], dtype=second_dtype),
+        ],
+        axis=1,
+    )
+    x.columns = columns
+    assert x.dtypes.astype(str).tolist() == ["object", second_dtype]
+    y = x.copy(deep=True)
+    if difference_index is not None:
+        value = y.iloc[0, difference_index]
+        y.iloc[0, difference_index] = "changed" if isinstance(value, str) else value + 1
+
+    expected = difference_index is None
+    assert y.dtypes.equals(x.dtypes)
+    for left, right in [(x, y), (y, x)]:
+        assert deep_equals(left, right) is expected
+        is_equal, msg = deep_equals(left, right, return_msg=True)
+        assert is_equal is expected
+        if expected:
+            assert msg == ""
+        else:
+            assert msg.startswith(f"[{columns[difference_index]!r}]")
+
+
 @pytest.mark.parametrize("fixture1,fixture2", DIFFERENT_PAIRS)
 def test_deep_equals_negative(fixture1, fixture2):
     """Tests that deep_equals correctly identifies unequal objects as unequal."""
