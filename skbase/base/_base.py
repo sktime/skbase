@@ -1749,11 +1749,15 @@ class BaseEstimator(BaseObject):
         if not deep:
             return fitted_params
 
+        return self._get_fitted_params_deep(fitted_params)
+
+    def _get_fitted_params_deep(self, fitted_params):
+        """Extend direct fitted parameters with parameters of fitted components."""
         # add all nested parameters from components that are skbase BaseEstimator
         c_dict = self._components()
         for c, comp in c_dict.items():
             if isinstance(comp, BaseEstimator) and comp._is_fitted:
-                c_f_params = comp.get_fitted_params(deep=deep)
+                c_f_params = comp.get_fitted_params(deep=True)
                 c = c.rstrip("_")
                 c_f_params = {f"{c}__{k}": v for k, v in c_f_params.items()}
                 fitted_params.update(c_f_params)

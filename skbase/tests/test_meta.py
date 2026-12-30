@@ -10,6 +10,7 @@ from skbase._exceptions import NotFittedError
 from skbase.base import BaseEstimator, BaseObject
 from skbase.base._meta import (
     BaseMetaEstimator,
+    BaseMetaEstimatorMixin,
     BaseMetaObject,
     _MetaObjectMixin,
     _MetaTagLogicMixin,
@@ -140,6 +141,46 @@ def test_basemetaestimator_check_is_fitted_raises_error_when_unfitted(
 
     fixture_metaestimator_instance._is_fitted = True
     assert fixture_metaestimator_instance.check_is_fitted() is None
+
+
+def test_metaestimator_default_fitted_steps():
+    """Retrieve learned parameters without requiring a custom fitted steps tag."""
+    step = BaseEstimator()
+    step.mean_ = 42
+    step._is_fitted = True
+    meta_est = MetaEstimatorTester(steps=[("model", BaseEstimator())])
+    meta_est.steps_ = [("model", step)]
+    meta_est._is_fitted = True
+
+    params = meta_est.get_fitted_params()
+
+    assert params["model"] is step
+    assert params["model__mean"] == 42
+
+    shallow = meta_est.get_fitted_params(deep=False)
+    assert shallow["steps"] is meta_est.steps_
+    assert "model" not in shallow
+    assert "model__mean" not in shallow
+
+
+def test_metaestimator_inherited_fitted_steps():
+    """Use the fitted steps tag inherited from the estimator base class."""
+
+    class Abstract(BaseEstimator):
+        _tags = {"fitted_named_object_parameters": "models_"}
+
+    class Concrete(BaseMetaEstimatorMixin, Abstract):
+        pass
+
+    step = BaseEstimator()
+    step.mean_ = 42
+    step._is_fitted = True
+    meta_est = Concrete()
+    meta_est.models_ = [("model", step)]
+    meta_est._is_fitted = True
+
+    assert meta_est.get_fitted_params()["model__mean"] == 42
+    assert "model__mean" not in meta_est.get_fitted_params(deep=False)
 
 
 @pytest.mark.parametrize("long_steps", [True, False])
