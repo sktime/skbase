@@ -487,6 +487,16 @@ def test_walk_returns_expected_prefix(fixture_skbase_root_path, prefix):
         assert result[0].startswith(prefix)
 
 
+def test_walk_non_recursive_only_yields_direct_children(fixture_skbase_root_path):
+    """Check _walk with recursive=False does not descend into subpackages."""
+    results = list(
+        _walk(str(fixture_skbase_root_path), prefix="skbase.", recursive=False)
+    )
+    names = [name for name, _, _ in results]
+    assert "skbase.lookup" in names
+    assert all(name.count(".") == 1 for name in names)
+
+
 @pytest.mark.parametrize("suppress_import_stdout", [True, False])
 def test_import_module_returns_module(
     fixture_test_lookup_mod_path, suppress_import_stdout
@@ -849,6 +859,25 @@ def test_get_package_metadata_returns_expected_results(
                 assert klass_metadata["is_concrete_implementation"] is True
             else:
                 assert klass_metadata["is_concrete_implementation"] is False
+
+
+def test_get_package_metadata_non_recursive():
+    """Verify get_package_metadata with recursive=False skips nested modules."""
+    results = get_package_metadata(
+        "skbase",
+        recursive=False,
+        modules_to_ignore="tests",
+        classes_to_exclude=TagAliaserMixin,
+    )
+    assert sorted(results.keys()) == [
+        "skbase",
+        "skbase.base",
+        "skbase.lookup",
+        "skbase.testing",
+        "skbase.utils",
+        "skbase.validate",
+    ]
+    assert "skbase.testing.utils.inspect" not in results
 
 
 def test_get_return_tags():

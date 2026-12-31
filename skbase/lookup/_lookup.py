@@ -285,8 +285,8 @@ def _any_element_equal(left, right):
     return any(x == y for x in left for y in right_unhashable)
 
 
-def _walk(root, exclude=None, prefix=""):
-    """Recursively return all modules and sub-modules as list of strings.
+def _walk(root, exclude=None, prefix="", recursive=True):
+    """Return modules and optionally sub-modules as tuples.
 
     Unlike pkgutil.walk_packages, does not import modules on exclusion list.
 
@@ -299,6 +299,8 @@ def _walk(root, exclude=None, prefix=""):
         List of sub-modules to ignore in the return, including sub-modules
     prefix: str, optional, default = ""
         This str is pre-appended to all strings in the return
+    recursive : bool, optional, default = True
+        Whether to recursively walk into subpackages.
 
     Yields
     ------
@@ -311,10 +313,14 @@ def _walk(root, exclude=None, prefix=""):
     for loader, module_name, is_pkg in pkgutil.iter_modules(path=[root]):
         if not _is_ignored_module(module_name, modules_to_ignore=exclude):
             yield f"{prefix}{module_name}", is_pkg, loader
-            if is_pkg:
+            if recursive and is_pkg:
                 yield from (
                     (f"{prefix}{module_name}.{x[0]}", x[1], x[2])
-                    for x in _walk(f"{root}/{module_name}", exclude=exclude)
+                    for x in _walk(
+                        f"{root}/{module_name}",
+                        exclude=exclude,
+                        recursive=recursive,
+                    )
                 )
 
 
@@ -738,7 +744,9 @@ def get_package_metadata(
         warnings.filterwarnings(
             "ignore", category=UserWarning, message=".*has been moved to.*"
         )
-        for name, is_pkg, _ in _walk(path, exclude=modules_to_ignore, prefix=prefix):
+        for name, is_pkg, _ in _walk(
+            path, exclude=modules_to_ignore, prefix=prefix, recursive=recursive
+        ):
             # Used to skip-over ignored modules and non-public modules
             if exclude_non_public_modules and _is_non_public_module(name):
                 continue
