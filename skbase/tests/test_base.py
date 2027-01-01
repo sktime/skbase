@@ -35,6 +35,8 @@ __all__ = [
     "test_param_alias",
     "test_multi_part_param_alias",
     "test_nested_set_params_and_alias",
+    "test_nested_set_params_refreshes_parents",
+    "test_nested_set_params_preserves_child_error",
     "test_reset",
     "test_reset_composite",
     "test_get_init_signature",
@@ -628,6 +630,7 @@ def test_nested_set_params_and_alias():
     # so error catching or writing foo__a to early could cause an exception
     composite.set_params(**{"foo": non_composite, "foo__a": 424242})
     assert composite.get_params()["foo__a"] == 424242
+    assert composite.foo_.a == 424242
 
     non_composite = AliasTester(a=42, bar=4242)
     composite = CompositionDummy(foo=0)
@@ -635,6 +638,7 @@ def test_nested_set_params_and_alias():
     # same, and recognizing that foo__a is the only matching suffix in the end state
     composite.set_params(**{"foo": non_composite, "a": 424242})
     assert composite.get_params()["foo__a"] == 424242
+    assert composite.foo_.a == 424242
 
     # new example: highly nested composite with identical suffixes
     non_composite1 = composite
@@ -653,6 +657,36 @@ def test_nested_set_params_and_alias():
     # same as above, should overwrite "bar" of uber_composite
     uber_composite.set_params(**{"bar": 424243})
     assert uber_composite.get_params()["bar"] == 424243
+
+
+@pytest.mark.parametrize("key", ["foo__foo__a", "foo__a", "a"])
+def test_nested_set_params_refreshes_parents(key):
+    """Each parent's constructor copy should reflect the updated leaf."""
+    obj = CompositionDummy(CompositionDummy(Parent(a=1)))
+
+    obj.set_params(**{key: 2})
+
+    assert obj.foo.foo.a == 2
+    assert obj.foo.foo_.a == 2
+    assert obj.foo_.foo.a == 2
+
+
+def test_nested_set_params_preserves_child_error():
+    """An invalid child update clears fitted state and reports the original error."""
+
+    class Wrapper(BaseEstimator):
+        def __init__(self, child):
+            self.child = child
+            super().__init__()
+            self.label = child.a.upper()
+
+    obj = Wrapper(Parent(a="old"))
+    obj._is_fitted = True
+
+    with pytest.raises(ValueError, match="unknown") as exc_info:
+        obj.set_params(child__a=None, child__unknown=1)
+    assert not obj.is_fitted
+    assert "AttributeError" in exc_info.value.__notes__[0]
 
 
 # Test parameter interface (get_params, set_params, reset and related methods)
