@@ -401,13 +401,19 @@ class BaseObject(_FlagManager):
                 setattr(self, key, value)
                 valid_params[key] = value
 
-        # all matched params have now been set
-        # reset object to clean post-init state with those params
-        self.reset()
+        # Constructors may derive state from the updated components.
+        try:
+            for key, sub_params in nested_params.items():
+                valid_params[key].set_params(**sub_params)
+        except Exception as error:
+            # Invalidate fitted state without masking the component's error.
+            try:
+                self.reset()
+            except Exception as reset_error:
+                error.add_note(f"Parent reset also failed: {reset_error!r}")
+            raise
 
-        # recurse in components
-        for key, sub_params in nested_params.items():
-            valid_params[key].set_params(**sub_params)
+        self.reset()
 
         # for unmatched keys, resolve by aliasing via available __ suffixes, recurse
         if len(unmatched_keys) > 0:
